@@ -92,20 +92,6 @@ function MetricHelp({ label, title, description }) {
 export default function Home() {
   const [mapUrl, setMapUrl] = useState("");
 
-  const [gmwChangeUrl, setGmwChangeUrl] = useState("");
-
-  // Full GMW change map (green, red, blue)
-  const [gmwFullMapUrl, setGmwFullMapUrl] = useState("");
-
-  // Available views: 'mvi', 'gmw', 'both'
-  const [changeMapView, setChangeMapView] = useState("mvi");
-
-  // GMW overlay is hidden by default
-  const [showGmwChangeOverlay, setShowGmwChangeOverlay] = useState(false);
-
-  // Default GMW opacity: 65%
-  const [gmwOverlayOpacity, setGmwOverlayOpacity] = useState(0.65);
-
   const [persistentOverlayUrl, setPersistentOverlayUrl] = useState("");
 
   // Store dynamic persistent NDVI statistics from GEE.
@@ -169,160 +155,6 @@ export default function Home() {
 
   const [showModal, setShowModal] = useState(false);
   const [showProjectInfo, setShowProjectInfo] = useState(false);
-
-  /*
-   * Load GMW mapped-change overlay
-   * for the same selected years as MVI.
-   */
-  useEffect(() => {
-    // GMW overlay is only available
-    // in the candidate change feature.
-    if (
-      selectedLayer !== "decline" ||
-      !showGmwChangeOverlay ||
-      !hasAppliedStudyPeriod ||
-      !mapUrl ||
-      isUpdating
-    ) {
-      setGmwChangeUrl("");
-      return;
-    }
-
-    const historicalYear = Number(String(appliedStartDate).slice(0, 4));
-
-    const currentYear = Number(String(appliedEndDate).slice(0, 4));
-
-    if (
-      !Number.isInteger(historicalYear) ||
-      !Number.isInteger(currentYear) ||
-      historicalYear >= currentYear
-    ) {
-      setGmwChangeUrl("");
-      return;
-    }
-
-    const controller = new AbortController();
-
-    const loadGmwChange = async () => {
-      setGmwChangeUrl("");
-
-      try {
-        const response = await fetch(
-          `/api/gmw-change?historicalYear=${historicalYear}&currentYear=${currentYear}&municipality=${encodeURIComponent(timeSeriesMetadata?.focusArea?.municipalityCode || "")}`,
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          },
-        );
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-          throw new Error(result.error || "Unable to load GMW overlay.");
-        }
-
-        if (!controller.signal.aborted) {
-          setGmwChangeUrl(result.mapUrl);
-          console.log("GMW overlay loaded:", result.metadata);
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error("GMW overlay error:", error);
-          setGmwChangeUrl("");
-        }
-      }
-    };
-
-    loadGmwChange();
-
-    return () => controller.abort();
-  }, [
-    selectedLayer,
-    showGmwChangeOverlay,
-    hasAppliedStudyPeriod,
-    appliedStartDate,
-    appliedEndDate,
-    mapUrl,
-    timeSeriesMetadata,
-    isUpdating,
-  ]);
-
-  /*
-   * Load the full GMW change map
-   * when GMW Only is selected.
-   */
-  useEffect(() => {
-    if (
-      selectedLayer !== "decline" ||
-      changeMapView !== "gmw" ||
-      !hasAppliedStudyPeriod ||
-      !mapUrl ||
-      isUpdating
-    ) {
-      setGmwFullMapUrl("");
-      return;
-    }
-
-    const historicalYear = Number(String(appliedStartDate).slice(0, 4));
-
-    const currentYear = Number(String(appliedEndDate).slice(0, 4));
-
-    if (
-      !Number.isInteger(historicalYear) ||
-      !Number.isInteger(currentYear) ||
-      historicalYear < 2019 ||
-      currentYear > 2025 ||
-      historicalYear >= currentYear
-    ) {
-      setGmwFullMapUrl("");
-      return;
-    }
-
-    const controller = new AbortController();
-
-    const loadFullGmwMap = async () => {
-      setGmwFullMapUrl("");
-
-      try {
-        const response = await fetch(
-          `/api/gmw-change?historicalYear=${historicalYear}&currentYear=${currentYear}&view=full&municipality=${encodeURIComponent(timeSeriesMetadata?.focusArea?.municipalityCode || "")}`,
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          },
-        );
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-          throw new Error(result.error || "Unable to load full GMW map.");
-        }
-
-        if (!controller.signal.aborted) {
-          setGmwFullMapUrl(result.mapUrl);
-          console.log("Full GMW change map loaded:", result);
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error("Full GMW map error:", error);
-          setGmwFullMapUrl("");
-        }
-      }
-    };
-
-    loadFullGmwMap();
-
-    return () => controller.abort();
-  }, [
-    selectedLayer,
-    changeMapView,
-    hasAppliedStudyPeriod,
-    appliedStartDate,
-    appliedEndDate,
-    mapUrl,
-    timeSeriesMetadata,
-    isUpdating,
-  ]);
 
   // Load persistent NDVI statistics separately from the map.
   useEffect(() => {
@@ -613,8 +445,6 @@ export default function Home() {
          */
         setMapUrl("");
         setTimeSeriesMetadata(null);
-        setGmwChangeUrl("");
-        setGmwFullMapUrl("");
 
         const response = await fetch(
           `/api/mangrove-change?historicalYear=${encodeURIComponent(
@@ -929,10 +759,7 @@ export default function Home() {
       setMapInstance(map);
     }
 
-    const activeTileUrl =
-      selectedLayer === "decline" && changeMapView === "gmw"
-        ? gmwFullMapUrl
-        : currentTimeSeriesUrl || mapUrl;
+    const activeTileUrl = currentTimeSeriesUrl || mapUrl;
 
     const appliedStartYear = getYear(appliedStartDate);
     const appliedEndYear = getYear(appliedEndDate);
@@ -1027,26 +854,6 @@ export default function Home() {
             maxZoom={18}
           />
         )}
-
-        {/* GMW mapped-change overlay */}
-        {selectedLayer === "decline" &&
-          showGmwChangeOverlay &&
-          gmwChangeUrl &&
-          mapUrl && (
-            <TileLayer
-              key={gmwChangeUrl}
-              url={gmwChangeUrl}
-              attribution="Global Mangrove Watch v4.1.12"
-              opacity={gmwOverlayOpacity}
-              zIndex={500}
-              updateWhenIdle={true}
-              updateWhenZooming={false}
-              keepBuffer={1}
-              detectRetina={false}
-              maxNativeZoom={13}
-              maxZoom={18}
-            />
-          )}
 
         {/* Persistent mangrove candidate outline (2019–2025) */}
 
@@ -1693,13 +1500,7 @@ export default function Home() {
                               timeSeriesMetadata?.focusArea?.municipalityCode
                                 ? `${timeSeriesMetadata.focusArea.name}, Palawan`
                                 : "Palawan"
-                            } · ${getYear(appliedStartDate)}–${getYear(appliedEndDate)} · ${
-                              changeMapView === "gmw"
-                                ? "GMW mapped change"
-                                : changeMapView === "both"
-                                  ? "MVI + GMW comparison"
-                                  : "MVI candidate change"
-                            }`
+                            } · ${getYear(appliedStartDate)}–${getYear(appliedEndDate)} · Mangrove Area Changes`
                           : `${
                               (selectedLayer === "mvi" ||
                                 selectedLayer === "ndvi") &&
@@ -1718,13 +1519,7 @@ export default function Home() {
 
                     <small>
                       {hasLiveMap
-                        ? selectedLayer === "decline"
-                          ? changeMapView === "gmw"
-                            ? "Global Mangrove Watch v4.1.12 · Google Earth Engine"
-                            : changeMapView === "both"
-                              ? "Sentinel-2 MVI + GMW v4.1.12 · Google Earth Engine"
-                              : "Sentinel-2 MVI · Google Earth Engine"
-                          : "Sentinel-2 · Google Earth Engine layer"
+                        ? "Sentinel-2 · Google Earth Engine"
                         : "OpenStreetMap basemap · Choose a year and update the map"}
                     </small>
                   </div>
@@ -1938,12 +1733,6 @@ export default function Home() {
                     restoration.
                   </p>
 
-                  {changeMapView === "gmw" && (
-                    <p className={styles.smallNote}>
-                      The statistics above describe MVI-derived candidate
-                      changes, not GMW mapped changes.
-                    </p>
-                  )}
                 </>
               ) : (
                 <>
