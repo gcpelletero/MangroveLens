@@ -536,10 +536,75 @@
   }
 
 
-/* Align zoom controls with the map information box */
+
+/* Zoom controls beside Explore your coastline */
 .mapCard :global(.leaflet-top.leaflet-right) {
-  top: 0px;
-  right: 350px;
+  top: 125px;
+  left: 295px;
+  right: auto;
 }
+
+
+}
+
+
+/* Separate NDVI Summary and Legend panels */
+
+.ndviLegendCard {
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid #e4ebe6;
+  border-radius: 18px;
+  padding: 20px 18px;
+  box-shadow: 0 10px 35px rgba(22, 56, 44, 0.18);
+  overflow-y: auto;
+  min-height: 0;
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+}
+
+@media (min-width: 1221px) {
+  /* Upper box: Persistent NDVI Summary */
+  .ndviSummaryCard {
+    max-height: calc((100% - 115px) * 0.58);
+  }
+
+
+/* Lower box: NDVI Legend */
+.ndviLegendCard {
+  position: absolute;
+  right: 20px;
+  bottom: 45px;
+  width: 470px;
+  max-width: calc(100% - 40px);
+  max-height: none;
+  overflow: visible;
+  padding: 14px 16px;
+  z-index: 1000;
+}
+
+/* Arrange legend items into two columns */
+.ndviLegendCard .legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+  row-gap: 9px;
+}
+
+.ndviLegendCard .legendRow {
+  align-items: flex-start;
+}
+
+/* Reduce spacing inside the legend */
+.ndviLegendCard .smallNote {
+  margin: 0 0 10px;
+  line-height: 1.4;
+}
+
+.ndviLegendCard .source {
+  margin: 12px 0 0;
+  font-size: 9px;
+  line-height: 1.4;
+}
+
 
 }

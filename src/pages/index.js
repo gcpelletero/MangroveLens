@@ -1366,8 +1366,8 @@ export default function Home() {
             </button>
           )}
 
-        {/* Annual NDVI Graph */}
-        {shouldShowNdvi && appliedStartYear && appliedEndYear && (
+        {/* Show persistent NDVI trend only for multi-year periods */}
+        {shouldShowNdvi && appliedStartYear < appliedEndYear && (
           <AnnualNdviGraph
             startYear={appliedStartYear}
             endYear={appliedEndYear}
@@ -1770,7 +1770,12 @@ export default function Home() {
               )}
             </section>
 
-            <aside className={styles.infoCard} aria-label="Analysis summary">
+            <aside
+              className={`${styles.infoCard} ${
+                selectedLayer === "ndvi" ? styles.ndviSummaryCard : ""
+              }`}
+              aria-label="Analysis summary"
+            >
               <h2>Analysis summary</h2>
 
               {/* MVI and GMW map selection */}
@@ -1955,53 +1960,77 @@ export default function Home() {
 
               {selectedLayer === "ndvi" ? (
                 <>
-                  <p className={styles.metricHead}>Annual NDVI Summary</p>
+                  {historicalNdviYear < currentNdviYear ? (
+                    <>
+                      {/* MULTI-YEAR: Persistent NDVI values */}
+                      <p className={styles.metricHead}>
+                        Persistent NDVI Summary
+                      </p>
 
-                  <div className={styles.metric}>
-                    <div className={styles.metricLabel}>
-                      Start Year ({historicalNdviYear || "—"})
-                    </div>
-                    <p className={styles.metricValue}>
-                      {hasAppliedStudyPeriod &&
-                      mapUrl &&
-                      !isUpdating &&
-                      Number.isFinite(historicalAnnualNdvi?.meanNdvi)
-                        ? historicalAnnualNdvi.meanNdvi.toFixed(4)
-                        : "—"}
-                    </p>
-                    <div className={styles.metricSub}>
-                      {persistentNdviStats?.success &&
-                      historicalAnnualNdvi?.meanNdvi === null
-                        ? "No valid annual NDVI data"
-                        : "Annual mean NDVI"}
-                    </div>
-                  </div>
+                      {persistentNdviStats?.ndviMeans?.length > 0 ? (
+                        persistentNdviStats.ndviMeans.map((item) => (
+                          <div className={styles.metric} key={item.year}>
+                            <div className={styles.metricLabel}>
+                              Year ({item.year})
+                            </div>
 
-                  <div className={styles.metric}>
-                    <div className={styles.metricLabel}>
-                      End Year ({currentNdviYear || "—"})
-                    </div>
-                    <p className={styles.metricValue}>
-                      {hasAppliedStudyPeriod &&
-                      mapUrl &&
-                      !isUpdating &&
-                      Number.isFinite(currentAnnualNdvi?.meanNdvi)
-                        ? currentAnnualNdvi.meanNdvi.toFixed(4)
-                        : "—"}
-                    </p>
-                    <div className={styles.metricSub}>
-                      {persistentNdviStats?.success &&
-                      currentAnnualNdvi?.meanNdvi === null
-                        ? "No valid annual NDVI data"
-                        : "Annual mean NDVI"}
-                    </div>
-                  </div>
+                            <p className={styles.metricValue}>
+                              {Number.isFinite(item.meanNdvi)
+                                ? item.meanNdvi.toFixed(4)
+                                : "—"}
+                            </p>
 
-                  <p className={styles.smallNote}>
-                    Each annual mean uses that year's MVI-derived mangrove
-                    candidate extent. These values describe vegetation
-                    greenness, not confirmed mangrove health or degradation.
-                  </p>
+                            <div className={styles.metricSub}>
+                              Persistent mean NDVI
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <p className={styles.smallNote}>
+                          {hasAppliedStudyPeriod && mapUrl
+                            ? "Persistent NDVI values are loading or unavailable."
+                            : "Select a multi-year period and update the map."}
+                        </p>
+                      )}
+
+                      <p className={styles.smallNote}>
+                        These values represent mean NDVI within the same
+                        MVI-derived mangrove candidate areas across all selected
+                        years, using pixels with valid NDVI throughout the
+                        period. They describe vegetation greenness, not
+                        confirmed mangrove degradation or recovery.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      {/* SINGLE-YEAR: Annual NDVI value */}
+                      <p className={styles.metricHead}>Annual NDVI Summary</p>
+
+                      <div className={styles.metric}>
+                        <div className={styles.metricLabel}>
+                          Year ({currentNdviYear || "—"})
+                        </div>
+
+                        <p className={styles.metricValue}>
+                          {hasAppliedStudyPeriod &&
+                          mapUrl &&
+                          !isUpdating &&
+                          Number.isFinite(currentAnnualNdvi?.meanNdvi)
+                            ? currentAnnualNdvi.meanNdvi.toFixed(4)
+                            : "—"}
+                        </p>
+
+                        <div className={styles.metricSub}>Annual mean NDVI</div>
+                      </div>
+
+                      <p className={styles.smallNote}>
+                        This value represents mean NDVI within the selected
+                        year's MVI-derived mangrove candidate extent. It
+                        describes vegetation greenness, not confirmed mangrove
+                        health or degradation.
+                      </p>
+                    </>
+                  )}
                 </>
               ) : selectedLayer === "decline" ? (
                 <>
@@ -2183,8 +2212,12 @@ export default function Home() {
                 </>
               )}
 
-              <div className={styles.rule} />
-              <p className={styles.legendTitle}>Map interpretation</p>
+              {selectedLayer !== "ndvi" && (
+                <>
+                  <div className={styles.rule} />
+                  <p className={styles.legendTitle}>Map interpretation</p>
+                </>
+              )}
               {selectedLayer === "mvi" && (
                 <div className={styles.legend} style={{ marginBottom: 16 }}>
                   {mapUrl &&
@@ -2223,61 +2256,67 @@ export default function Home() {
                   )}
                 </div>
               )}
+            </aside>
 
-              {selectedLayer === "ndvi" ? (
-                <>
-                  <p className={styles.legendTitle}>Mangrove NDVI Legend</p>
+            {selectedLayer === "ndvi" ? (
+              <aside
+                className={styles.ndviLegendCard}
+                aria-label="Mangrove NDVI legend"
+              >
+                <p className={styles.legendTitle}>Mangrove NDVI Legend</p>
 
-                  <p className={styles.smallNote}>
-                    NDVI indicates vegetation greenness within each year's
-                    MVI-derived mangrove candidate areas.
-                  </p>
+                <p className={styles.smallNote}>
+                  NDVI indicates vegetation greenness within each year's
+                  MVI-derived mangrove candidate areas.
+                </p>
 
-                  <div className={styles.legend}>
-                    {NDVI_CLASSES.map((item) => (
-                      <div className={styles.legendRow} key={item.name}>
-                        <span
-                          className={styles.swatch}
-                          style={{ background: item.color }}
-                        />
-                        <span>
-                          {item.name}
-                          <span
-                            style={{
-                              display: "block",
-                              fontSize: "11px",
-                              color: "#6b7280",
-                            }}
-                          >
-                            NDVI {item.range}
-                          </span>
-                        </span>
-                      </div>
-                    ))}
-
-                    <div className={styles.legendRow}>
+                <div className={styles.legend}>
+                  {NDVI_CLASSES.map((item) => (
+                    <div className={styles.legendRow} key={item.name}>
                       <span
                         className={styles.swatch}
-                        style={{ background: "#FFFF00" }}
+                        style={{ background: item.color }}
                       />
                       <span>
-                        Persistent mangrove candidate outline (2019–2025)
+                        {item.name}
+                        <span
+                          style={{
+                            display: "block",
+                            fontSize: "11px",
+                            color: "#6b7280",
+                          }}
+                        >
+                          NDVI {item.range}
+                        </span>
                       </span>
                     </div>
-                  </div>
+                  ))}
 
-                  <p className={styles.source}>
-                    NDVI: Sentinel-2 SR Harmonized. Mask: Same-year MVI-derived
-                    mangrove candidate extent. Transparent areas are outside the
-                    candidate mask or contain no NDVI data. Persistent outlines
-                    indicate locations consistently classified as candidates
-                    throughout 2019–2025, not confirmed mangrove health.
-                  </p>
-                </>
-              ) : selectedLayer === "mvi" ? (
-                <></>
-              ) : null}
-            </aside>
+                  {historicalNdviYear < currentNdviYear &&
+                    showPersistentOverlay &&
+                    persistentOverlayUrl && (
+                      <div className={styles.legendRow}>
+                        <span
+                          className={styles.swatch}
+                          style={{ background: "#FFFF00" }}
+                        />
+                        <span>
+                          Persistent mangrove candidate outline (
+                          {historicalNdviYear}–{currentNdviYear})
+                        </span>
+                      </div>
+                    )}
+                </div>
+
+                <p className={styles.source}>
+                  NDVI: Sentinel-2 SR Harmonized. Mask: Same-year MVI-derived
+                  mangrove candidate extent. Transparent areas are outside the
+                  candidate mask or contain no NDVI data. Persistent outlines
+                  indicate locations consistently classified as candidates
+                  throughout 2019–2025, not confirmed mangrove health.
+                </p>
+              </aside>
+            ) : null}
           </div>
         </div>
       </div>

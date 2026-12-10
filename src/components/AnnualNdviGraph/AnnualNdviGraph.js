@@ -25,7 +25,9 @@ const AnnualNdviGraph = ({
       <div
         style={{
           position: "absolute",
-          top: "120px",
+
+          top: "95px",
+
           right: "325px",
           width: "420px",
           maxWidth: "calc(100% - 40px)",
@@ -129,7 +131,9 @@ const AnnualNdviGraph = ({
     <div
       style={{
         position: "absolute",
-        top: "120px",
+
+        top: "95px",
+
         right: "325px",
         width: "420px",
         maxWidth: "calc(100% - 40px)",
