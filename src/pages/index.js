@@ -1795,6 +1795,56 @@ export default function Home() {
                 </>
               )}
 
+              {selectedLayer === "decline" && (
+                <>
+                  <div className={styles.rule} />
+
+                  <p className={styles.legendTitle}>Map interpretation</p>
+
+                  <div className={styles.legend} style={{ marginBottom: 16 }}>
+                    {mapUrl &&
+                      timeSeriesMetadata?.focusArea?.municipalityCode &&
+                      timeSeriesMetadata?.focusArea?.boundaryGeoJson && (
+                        <div className={styles.legendRow}>
+                          <span
+                            style={{
+                              display: "inline-block",
+                              width: "14px",
+                              minWidth: "14px",
+                              height: "2px",
+                              background: "#123B35",
+                            }}
+                          />
+                          Selected municipality boundary
+                        </div>
+                      )}
+
+                    {[
+                      {
+                        color: "#00C853",
+                        label: "Mapped in both years",
+                      },
+                      {
+                        color: "#2979FF",
+                        label: "Potential gain",
+                      },
+                      {
+                        color: "#FF1744",
+                        label: "Potential loss",
+                      },
+                    ].map((item) => (
+                      <div className={styles.legendRow} key={item.label}>
+                        <span
+                          className={styles.swatch}
+                          style={{ background: item.color }}
+                        />
+                        {item.label}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
               {selectedLayer === "mvi" && (
                 <>
                   <div className={styles.rule} />
