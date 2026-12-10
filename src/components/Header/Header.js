@@ -179,28 +179,17 @@ export default function Header({ selectedLayer = "mvi" }) {
           ) : selectedLayer === "decline" ? (
             <>
               <strong style={{ fontSize: "15px" }}>
-                Understanding Mangrove Candidate Change
+                Understanding Mangrove Area Changes
               </strong>
 
               <p>
-                This view compares potential mangrove areas identified using
-                Sentinel-2 imagery and the Mangrove Vegetation Index (MVI)
-                between two selected years in Palawan.
+                This map compares potential mangrove areas between two selected
+                years to identify changes in mapped extent.
               </p>
 
               <hr style={{ border: 0, borderTop: "1px solid #dce8df" }} />
 
-              <strong>What is MVI Candidate Change?</strong>
-              <p>
-                MVI identifies areas that may contain mangroves based on
-                satellite reflectance. Comparing candidate maps from two years
-                helps identify changes in the areas classified as potential
-                mangroves.
-              </p>
-
-              <strong style={{ display: "block", marginTop: "18px" }}>
-                How to read the change map
-              </strong>
+              <strong>How to read the map</strong>
 
               <div
                 style={{
@@ -212,18 +201,21 @@ export default function Header({ selectedLayer = "mvi" }) {
                 {[
                   {
                     color: "#00C853",
-                    label: "Persistent candidate",
-                    description: "Candidate in both selected years.",
+                    label: "Mapped in both years",
+                    description:
+                      "Areas identified as potential mangroves in both selected years.",
                   },
                   {
                     color: "#2979FF",
-                    label: "Candidate gain",
-                    description: "Candidate in the end year only.",
+                    label: "Potential gain",
+                    description:
+                      "Areas identified as potential mangroves in the end year only.",
                   },
                   {
                     color: "#FF1744",
-                    label: "Candidate loss",
-                    description: "Candidate in the start year only.",
+                    label: "Potential loss",
+                    description:
+                      "Areas identified as potential mangroves in the start year only.",
                   },
                 ].map((item) => (
                   <div
@@ -245,22 +237,54 @@ export default function Header({ selectedLayer = "mvi" }) {
                         marginTop: "3px",
                       }}
                     />
+
                     <span>
                       <strong>{item.label}</strong>
                       <div>{item.description}</div>
                     </span>
                   </div>
                 ))}
+
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "9px",
+                  }}
+                >
+                  <span
+                    style={{
+                      width: "12px",
+                      minWidth: "12px",
+                      height: "2px",
+                      background: "#123B35",
+                    }}
+                  />
+                  Selected municipality boundary
+                </div>
               </div>
 
               <hr style={{ border: 0, borderTop: "1px solid #dce8df" }} />
 
-              <strong>Understanding the Change Summary</strong>
+              <strong>Understanding the area summary</strong>
+
               <p>
-                The summary displays candidate areas in hectares (ha). Net
-                candidate change is calculated by subtracting candidate loss
-                from candidate gain. Only locations with valid MVI observations
-                in both years are included in the comparison.
+                Areas are measured in hectares (ha). Net area change is
+                calculated by subtracting potential loss from potential gain.
+              </p>
+
+              <strong
+                style={{
+                  display: "block",
+                  marginTop: "14px",
+                }}
+              >
+                How can this information help?
+              </strong>
+
+              <p>
+                Blue and red areas highlight potential changes that may warrant
+                further investigation.
               </p>
 
               <div
@@ -270,15 +294,15 @@ export default function Header({ selectedLayer = "mvi" }) {
                   borderRadius: "10px",
                   fontSize: "12px",
                   lineHeight: "1.6",
+                  marginTop: "12px",
                 }}
               >
                 <strong>Important to know</strong>
+
                 <p style={{ marginBottom: 0 }}>
-                  These are provisional changes in MVI-derived mangrove
-                  candidate classification, not confirmed mangrove loss or
-                  restoration. Differences may also result from satellite
-                  conditions or classification uncertainty. The results have not
-                  been confirmed through field validation.
+                  Only areas with usable satellite data in both years are
+                  compared. These estimates do not confirm actual mangrove gain
+                  or loss and have not been verified through field surveys.
                 </p>
               </div>
             </>
