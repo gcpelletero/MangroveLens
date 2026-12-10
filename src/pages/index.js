@@ -1778,178 +1778,7 @@ export default function Home() {
             >
               <h2>Analysis summary</h2>
 
-              {/* MVI and GMW map selection */}
-              {selectedLayer === "decline" &&
-                hasAppliedStudyPeriod &&
-                mapUrl && (
-                  <div
-                    style={{
-                      marginTop: "12px",
-                      marginBottom: "14px",
-                    }}
-                  >
-                    <p
-                      style={{
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        marginBottom: "8px",
-                      }}
-                    >
-                      Change Map Display
-                    </p>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "7px",
-                      }}
-                    >
-                      {[
-                        ["mvi", "MVI Only"],
-                        ["gmw", "GMW Only"],
-                        ["both", "MVI + GMW"],
-                      ].map(([value, label]) => (
-                        <button
-                          key={value}
-                          type="button"
-                          onClick={() => {
-                            setChangeMapView(value);
-                            setShowGmwChangeOverlay(value === "both");
-                          }}
-                          style={{
-                            padding: "10px",
-                            borderRadius: "8px",
-                            border:
-                              changeMapView === value
-                                ? "2px solid #1F7664"
-                                : "1px solid #dce5df",
-                            background:
-                              changeMapView === value ? "#e6f4ed" : "#ffffff",
-                            color: "#173d35",
-                            cursor: "pointer",
-                            fontSize: "12px",
-                            fontWeight: changeMapView === value ? 700 : 400,
-                            textAlign: "left",
-                          }}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-              {/* GMW change comparison controls */}
-              {selectedLayer === "decline" &&
-                changeMapView === "both" &&
-                hasAppliedStudyPeriod &&
-                mapUrl && (
-                  <div
-                    style={{
-                      padding: "14px",
-                      marginTop: "12px",
-                      marginBottom: "16px",
-                      background: "#f5f7f6",
-                      border: "1px solid #e2e8e5",
-                      borderRadius: "12px",
-                    }}
-                  >
-                    <label
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "9px",
-                        cursor: "pointer",
-                        fontSize: "13px",
-                        fontWeight: 600,
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={showGmwChangeOverlay}
-                        onChange={(e) =>
-                          setShowGmwChangeOverlay(e.target.checked)
-                        }
-                      />
-                      Show GMW Change Overlay
-                    </label>
-
-                    {showGmwChangeOverlay && (
-                      <div style={{ marginTop: "14px" }}>
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            fontSize: "12px",
-                            marginBottom: "7px",
-                          }}
-                        >
-                          <span>GMW Opacity</span>
-                          <strong>
-                            {Math.round(gmwOverlayOpacity * 100)}%
-                          </strong>
-                        </div>
-
-                        <input
-                          type="range"
-                          min="0"
-                          max="1"
-                          step="0.05"
-                          value={gmwOverlayOpacity}
-                          onChange={(e) =>
-                            setGmwOverlayOpacity(Number(e.target.value))
-                          }
-                          style={{
-                            width: "100%",
-                            accentColor: "#A855F7",
-                          }}
-                        />
-
-                        <p
-                          style={{
-                            fontSize: "11px",
-                            color: "#64748b",
-                            marginTop: "8px",
-                          }}
-                        >
-                          {!gmwChangeUrl
-                            ? "Loading GMW overlay..."
-                            : "GMW overlay loaded."}
-                        </p>
-
-                        <div
-                          style={{
-                            fontSize: "11px",
-                            lineHeight: "1.8",
-                            marginTop: "10px",
-                          }}
-                        >
-                          <div>
-                            <span style={{ color: "#A855F7" }}>●</span> GMW
-                            newly mapped
-                          </div>
-
-                          <div>
-                            <span style={{ color: "#FFB000" }}>●</span> GMW no
-                            longer mapped
-                          </div>
-                        </div>
-
-                        <p
-                          style={{
-                            fontSize: "10px",
-                            color: "#64748b",
-                            marginTop: "10px",
-                          }}
-                        >
-                          Global Mangrove Watch v4.1.12. Independent reference,
-                          not ground truth.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
 
               <div className={styles.status}>
                 <span className={styles.statusDot} />
@@ -2212,12 +2041,13 @@ export default function Home() {
                 </>
               )}
 
-              {selectedLayer !== "ndvi" && (
+              {selectedLayer === "mvi" && (
                 <>
                   <div className={styles.rule} />
                   <p className={styles.legendTitle}>Map interpretation</p>
                 </>
               )}
+
               {selectedLayer === "mvi" && (
                 <div className={styles.legend} style={{ marginBottom: 16 }}>
                   {mapUrl &&
