@@ -1350,8 +1350,8 @@ export default function Home() {
             <span>NDVI Analysis</span>
           </button>
           <button
-            title="Candidate Change"
-            aria-label="Candidate Change"
+            title="Mangrove Area Changes"
+            aria-label="Mangrove Area Changes"
             type="button"
             aria-pressed={activeView === "decline"}
             className={
@@ -1371,7 +1371,7 @@ export default function Home() {
               <path d="M4 5v14h16M7 8l5 5 3-3 5 5m-4 0h4v-4" />
             </svg>
 
-            <span>Candidate Change</span>
+            <span>Mangrove Area Changes</span>
           </button>
           <div className={styles.navBottom}>
             <button
@@ -1444,7 +1444,7 @@ export default function Home() {
                 {selectedLayer === "ndvi"
                   ? "NDVI Analysis"
                   : selectedLayer === "decline"
-                    ? "Mangrove Candidate Change"
+                    ? "Mangrove Area Changes"
                     : "Potential Mangrove Areas"}
               </h1>
 
@@ -1452,7 +1452,7 @@ export default function Home() {
                 {selectedLayer === "ndvi"
                   ? "Explore vegetation greenness in mangrove candidate areas across selected years."
                   : selectedLayer === "decline"
-                    ? "Compare selected years to identify potential changes in mangrove candidate extent."
+                    ? "Explore potential mangrove gains and losses between selected years."
                     : "Explore areas identified as potential mangroves using Sentinel-2 imagery."}
               </p>
             </div>
@@ -1625,9 +1625,7 @@ export default function Home() {
                 </>
               ) : selectedLayer === "decline" ? (
                 <>
-                  <p className={styles.metricHead}>
-                    MVI Candidate Change Summary
-                  </p>
+                  <p className={styles.metricHead}>Area Change Summary</p>
 
                   {hasAppliedStudyPeriod && mapUrl && !isUpdating && (
                     <p className={styles.smallNote}>
@@ -1639,28 +1637,29 @@ export default function Home() {
 
                   {[
                     {
-                      label: "Persistent candidate",
+                      label: "Mapped in both years",
                       key: "persistentAreaHa",
                       color: "#00C853",
-                      description: "Candidate in both selected years",
+                      description: "Potential mangroves in both years",
                     },
                     {
-                      label: "Candidate gain",
+                      label: "Potential gain",
                       key: "gainAreaHa",
                       color: "#2979FF",
-                      description: "Candidate in the end year only",
+                      description: "Newly mapped potential mangroves",
                     },
                     {
-                      label: "Candidate loss",
+                      label: "Potential loss",
                       key: "lossAreaHa",
                       color: "#FF1744",
-                      description: "Candidate in the start year only",
+                      description:
+                        "Areas no longer mapped as potential mangroves",
                     },
                     {
-                      label: "Net candidate change",
+                      label: "Net area change",
                       key: "netChangeHa",
                       color: "#173D35",
-                      description: "Candidate gain minus candidate loss",
+                      description: "Potential gain minus potential loss",
                     },
                   ].map((item) => {
                     const value =
@@ -1721,18 +1720,17 @@ export default function Home() {
                     timeSeriesMetadata?.areaStatistics?.hasValidComparison ===
                       false && (
                       <p className={styles.smallNote}>
-                        No valid MVI comparison data is available for the
-                        selected area and years.
+                        Insufficient satellite data to compare the selected area
+                        and years.
                       </p>
                     )}
 
                   <p className={styles.smallNote}>
-                    Only pixels with valid MVI observations in both selected
-                    years are included. These statistics represent provisional
-                    candidate changes, not confirmed mangrove loss or
-                    restoration.
+                    Only areas with usable satellite data in both years are
+                    compared. Potential gains and losses may help identify
+                    locations for further investigation but do not confirm
+                    actual mangrove changes.
                   </p>
-
                 </>
               ) : (
                 <>
