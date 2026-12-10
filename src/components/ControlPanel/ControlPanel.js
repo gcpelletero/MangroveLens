@@ -14,10 +14,6 @@ export default function ControlPanel({
   selectedMunicipality,
   onMunicipalityChange,
   municipalities = [],
-
-  showReferenceOutline = false,
-  onShowReferenceOutlineChange,
-  onReferenceSourceChange,
   showPersistentOverlay = false,
   onShowPersistentOverlayChange,
 }) {
@@ -75,13 +71,8 @@ export default function ControlPanel({
 
         {selectedMunicipality && (
           <p className={styles.help}>
-            {isMvi
-              ? "The map will zoom to the selected municipality and display its MVI and optional GMW layers after updating."
-              : selectedLayer === "ndvi"
-                ? "The map and NDVI statistics will update according to the selected municipality and observation period."
-                : selectedLayer === "decline"
-                  ? "The map will display candidate changes and optional GMW reference changes within the selected municipality and observation period."
-                  : "Municipality selection is not yet supported for this analysis."}
+            The map and analysis results will update for the selected
+            municipality after clicking Update map view.
           </p>
         )}
       </div>
@@ -116,7 +107,7 @@ export default function ControlPanel({
             ))}
           </div>
           <p className={styles.help}>
-            Annual Sentinel-2 MVI-derived candidate extent: 2019–2025
+            Select a year to view potential mangrove areas.
           </p>
         </>
       ) : (
@@ -158,9 +149,8 @@ export default function ControlPanel({
           </div>
           {selectedLayer === "decline" && (
             <p className={styles.help}>
-              Candidate change compares the selected years' MVI-derived mangrove
-              candidate extent. Changes are provisional, not confirmed mangrove
-              loss or restoration.
+              Select two different years to view potential mangrove gains and
+              losses.
             </p>
           )}
           {invalidRange && (
