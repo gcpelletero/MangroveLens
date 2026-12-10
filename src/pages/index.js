@@ -1496,8 +1496,8 @@ export default function Home() {
           )}
 
           <button
-            title="Map Explorer"
-            aria-label="Map Explorer"
+            title="Potential Mangrove Areas"
+            aria-label="Potential Mangrove Areas"
             type="button"
             className={
               activeView === "extent" ? styles.navActive : styles.navButton
@@ -1516,7 +1516,7 @@ export default function Home() {
               <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15" />
             </svg>
 
-            <span>Map Explorer</span>
+            <span>Potential Mangrove Areas</span>
           </button>
           <button
             title="NDVI Trends"
@@ -1638,7 +1638,7 @@ export default function Home() {
                   ? "NDVI Analysis"
                   : selectedLayer === "decline"
                     ? "Mangrove Candidate Change"
-                    : "Potential Mangrove Areas (MVI)"}
+                    : "Potential Mangrove Areas"}
               </h1>
 
               <p>
@@ -1947,15 +1947,15 @@ export default function Home() {
                 </>
               ) : (
                 <>
-                  <p className={styles.metricHead}>Selected observation</p>
+                  <p className={styles.metricHead}>Area Summary</p>
 
                   <div className={styles.metric}>
                     <div className={styles.metricLabel}>
                       {selectedLayer === "mvi" ? (
                         <MetricHelp
-                          label="MVI candidate extent"
-                          title="Mangrove Vegetation Index (MVI)"
-                          description="MVI uses satellite imagery to identify areas that may contain mangroves based on their vegetation and moisture characteristics. Candidate extent refers to the total area identified as potential mangroves, measured in hectares (ha). These areas have not been confirmed through field validation."
+                          label="Estimated mangrove area"
+                          title="Estimated Mangrove Area"
+                          description="The total area identified as potential mangroves using satellite imagery, measured in hectares (ha). These estimates have not been confirmed through field surveys."
                         />
                       ) : (
                         "Candidate change"
@@ -1981,8 +1981,8 @@ export default function Home() {
                       {selectedLayer === "mvi" &&
                       mapUrl &&
                       Number.isFinite(timeSeriesMetadata?.candidateAreaHa)
-                        ? "Total potential mangrove area"
-                        : "No computed area statistic loaded"}
+                        ? "Based on satellite imagery"
+                        : "Area estimate unavailable"}
                     </div>
 
                     {selectedLayer === "mvi" &&
@@ -2039,7 +2039,7 @@ export default function Home() {
                       className={styles.swatch}
                       style={{ background: "#00E676" }}
                     />
-                    Current MVI candidate layer
+                    Potential mangrove areas
                   </div>
                 </div>
               )}
