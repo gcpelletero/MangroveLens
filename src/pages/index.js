@@ -1,18 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import ControlPanel from '@components/ControlPanel';
-import Layout from '@components/Layout';
-import Map from '@components/Map';
-import TimeDimensionController from '@components/TimeDimensionController';
+import ControlPanel from "@components/ControlPanel";
+import Layout from "@components/Layout";
+import Map from "@components/Map";
+import TimeDimensionController from "@components/TimeDimensionController";
 // import axios from 'axios';
-import municipalitiesData from './locdata/table_municipality.json';
-import provincesData from './locdata/table_province.json';
-import regionsData from './locdata/table_region.json';
-import styles from '@styles/Home.module.scss';
-import dynamic from 'next/dynamic';
-import { NDVI_CLASSES } from '../config/ndviConfig';
-import AnnualNdviGraph from '@components/AnnualNdviGraph/AnnualNdviGraph';
-import { ANNUAL_NDVI_MEANS } from '../lib/annualNdviMeans';
+import municipalitiesData from "./locdata/table_municipality.json";
+import provincesData from "./locdata/table_province.json";
+import regionsData from "./locdata/table_region.json";
+import styles from "@styles/Home.module.scss";
+import dynamic from "next/dynamic";
+import { NDVI_CLASSES } from "../config/ndviConfig";
+import AnnualNdviGraph from "@components/AnnualNdviGraph/AnnualNdviGraph";
+import { ANNUAL_NDVI_MEANS } from "../lib/annualNdviMeans";
 
 // The first view is a real map of the Philippines, with no Earth Engine tiles yet.
 const DEFAULT_CENTER = [12.0, 122.5];
@@ -27,19 +27,86 @@ const MAX_BOUNDS = [
 ];
 const DECLINE_IMAGE_BOUNDS = [
   [10.88, 119.38], // south-west
-  [11.08, 119.58]  // north-east
+  [11.08, 119.58], // north-east
 ];
 
 const GeoTiffOverlay = dynamic(
-  () => import('@components/GeoTiffOverlay/GeoTiffOverlay'),
-  { ssr: false }
+  () => import("@components/GeoTiffOverlay/GeoTiffOverlay"),
+  { ssr: false },
 );
 
-export default function Home() {
-  const [mapUrl, setMapUrl] = useState('');
+function MetricHelp({ label, title, description }) {
+  return (
+    <details>
+      <summary
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "6px",
+          cursor: "pointer",
+          listStyle: "none",
+        }}
+      >
+        <span>{label}</span>
 
-  
-  const [persistentOverlayUrl, setPersistentOverlayUrl] = useState('');
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: "14px",
+            height: "14px",
+            minWidth: "14px",
+            border: "1px solid #54736B",
+            borderRadius: "50%",
+            color: "#54736B",
+            fontSize: "10px",
+            fontWeight: 600,
+          }}
+          aria-hidden="true"
+        >
+          i
+        </span>
+      </summary>
+
+      <div
+        style={{
+          marginTop: "8px",
+          marginBottom: "8px",
+          padding: "10px",
+          background: "#E5EFE9",
+          borderRadius: "8px",
+          color: "#173D35",
+          fontSize: "11px",
+          lineHeight: "1.6",
+        }}
+      >
+        <strong>{title}</strong>
+
+        <div style={{ marginTop: "4px" }}>{description}</div>
+      </div>
+    </details>
+  );
+}
+
+export default function Home() {
+  const [mapUrl, setMapUrl] = useState("");
+
+  const [gmwChangeUrl, setGmwChangeUrl] = useState("");
+
+  // Full GMW change map (green, red, blue)
+  const [gmwFullMapUrl, setGmwFullMapUrl] = useState("");
+
+  // Available views: 'mvi', 'gmw', 'both'
+  const [changeMapView, setChangeMapView] = useState("mvi");
+
+  // GMW overlay is hidden by default
+  const [showGmwChangeOverlay, setShowGmwChangeOverlay] = useState(false);
+
+  // Default GMW opacity: 65%
+  const [gmwOverlayOpacity, setGmwOverlayOpacity] = useState(0.65);
+
+  const [persistentOverlayUrl, setPersistentOverlayUrl] = useState("");
 
   // Store dynamic persistent NDVI statistics from GEE.
   const [persistentNdviStats, setPersistentNdviStats] = useState(null);
@@ -47,17 +114,11 @@ export default function Home() {
   const [showPersistentOverlay, setShowPersistentOverlay] = useState(true);
 
   /*
-  * Optional mangrove-reference overlay.
-  */
-  const [
-    showReferenceOutline,
-    setShowReferenceOutline
-  ] = useState(false);
+   * Optional mangrove-reference overlay.
+   */
+  const [showReferenceOutline, setShowReferenceOutline] = useState(false);
 
-  const [
-    referenceSource,
-    setReferenceSource
-  ] = useState('gmw')
+  const [referenceSource, setReferenceSource] = useState("gmw");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -67,17 +128,16 @@ export default function Home() {
   const [mapInstance, setMapInstance] = useState(null);
 
   // Date range for analysis
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
-  const [appliedStartDate, setAppliedStartDate] = useState('');
-  const [appliedEndDate, setAppliedEndDate] = useState('');
+  const [appliedStartDate, setAppliedStartDate] = useState("");
+  const [appliedEndDate, setAppliedEndDate] = useState("");
   const [hasAppliedStudyPeriod, setHasAppliedStudyPeriod] = useState(false);
-
 
   const [isUpdating, setIsUpdating] = useState(false);
   const [isRasterLoading, setIsRasterLoading] = useState(false);
-  const [selectedLayer, setSelectedLayer] = useState('mvi');
+  const [selectedLayer, setSelectedLayer] = useState("mvi");
 
   // Control panel visibility
   const [isPanelVisible, setIsPanelVisible] = useState(true);
@@ -99,11 +159,11 @@ export default function Home() {
 
   // Current selected date for time series
   const [selectedDate, setSelectedDate] = useState(null);
-  const [currentTimeSeriesUrl, setCurrentTimeSeriesUrl] = useState('');
+  const [currentTimeSeriesUrl, setCurrentTimeSeriesUrl] = useState("");
 
   // Location selection state
-  const [selectedRegion, setSelectedRegion] = useState('PH17');
-  const [selectedProvince, setSelectedProvince] = useState('PH17053');
+  const [selectedRegion, setSelectedRegion] = useState("PH17");
+  const [selectedProvince, setSelectedProvince] = useState("PH17053");
   const [selectedMunicipality, setSelectedMunicipality] = useState(null);
   const [regions] = useState(regionsData);
   const [provinces, setProvinces] = useState([]);
@@ -115,11 +175,164 @@ export default function Home() {
   const [showModal, setShowModal] = useState(false);
   const [showProjectInfo, setShowProjectInfo] = useState(false);
 
+  /*
+   * Load GMW mapped-change overlay
+   * for the same selected years as MVI.
+   */
+  useEffect(() => {
+    // GMW overlay is only available
+    // in the candidate change feature.
+    if (
+      selectedLayer !== "decline" ||
+      !showGmwChangeOverlay ||
+      !hasAppliedStudyPeriod ||
+      !mapUrl ||
+      isUpdating
+    ) {
+      setGmwChangeUrl("");
+      return;
+    }
+
+    const historicalYear = Number(String(appliedStartDate).slice(0, 4));
+
+    const currentYear = Number(String(appliedEndDate).slice(0, 4));
+
+    if (
+      !Number.isInteger(historicalYear) ||
+      !Number.isInteger(currentYear) ||
+      historicalYear >= currentYear
+    ) {
+      setGmwChangeUrl("");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const loadGmwChange = async () => {
+      setGmwChangeUrl("");
+
+      try {
+        const response = await fetch(
+          `/api/gmw-change?historicalYear=${historicalYear}&currentYear=${currentYear}&municipality=${encodeURIComponent(timeSeriesMetadata?.focusArea?.municipalityCode || "")}`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || "Unable to load GMW overlay.");
+        }
+
+        if (!controller.signal.aborted) {
+          setGmwChangeUrl(result.mapUrl);
+          console.log("GMW overlay loaded:", result.metadata);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("GMW overlay error:", error);
+          setGmwChangeUrl("");
+        }
+      }
+    };
+
+    loadGmwChange();
+
+    return () => controller.abort();
+  }, [
+    selectedLayer,
+    showGmwChangeOverlay,
+    hasAppliedStudyPeriod,
+    appliedStartDate,
+    appliedEndDate,
+    mapUrl,
+    timeSeriesMetadata,
+    isUpdating,
+  ]);
+
+  /*
+   * Load the full GMW change map
+   * when GMW Only is selected.
+   */
+  useEffect(() => {
+    if (
+      selectedLayer !== "decline" ||
+      changeMapView !== "gmw" ||
+      !hasAppliedStudyPeriod ||
+      !mapUrl ||
+      isUpdating
+    ) {
+      setGmwFullMapUrl("");
+      return;
+    }
+
+    const historicalYear = Number(String(appliedStartDate).slice(0, 4));
+
+    const currentYear = Number(String(appliedEndDate).slice(0, 4));
+
+    if (
+      !Number.isInteger(historicalYear) ||
+      !Number.isInteger(currentYear) ||
+      historicalYear < 2019 ||
+      currentYear > 2025 ||
+      historicalYear >= currentYear
+    ) {
+      setGmwFullMapUrl("");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const loadFullGmwMap = async () => {
+      setGmwFullMapUrl("");
+
+      try {
+        const response = await fetch(
+          `/api/gmw-change?historicalYear=${historicalYear}&currentYear=${currentYear}&view=full&municipality=${encodeURIComponent(timeSeriesMetadata?.focusArea?.municipalityCode || "")}`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || "Unable to load full GMW map.");
+        }
+
+        if (!controller.signal.aborted) {
+          setGmwFullMapUrl(result.mapUrl);
+          console.log("Full GMW change map loaded:", result);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Full GMW map error:", error);
+          setGmwFullMapUrl("");
+        }
+      }
+    };
+
+    loadFullGmwMap();
+
+    return () => controller.abort();
+  }, [
+    selectedLayer,
+    changeMapView,
+    hasAppliedStudyPeriod,
+    appliedStartDate,
+    appliedEndDate,
+    mapUrl,
+    timeSeriesMetadata,
+    isUpdating,
+  ]);
 
   // Load persistent NDVI statistics separately from the map.
   useEffect(() => {
     if (
-      selectedLayer !== 'ndvi' ||
+      selectedLayer !== "ndvi" ||
       !hasAppliedStudyPeriod ||
       !mapUrl ||
       isUpdating
@@ -138,15 +351,20 @@ export default function Home() {
     const loadStats = async () => {
       try {
         const response = await fetch(
-          `/api/persistent-ndvi-stats?startYear=${startYear}&endYear=${endYear}`,
-          { signal: controller.signal }
+          `/api/persistent-ndvi-stats?startYear=${startYear}&endYear=${endYear}&municipality=${encodeURIComponent(
+            timeSeriesMetadata?.focusArea?.municipalityCode || "",
+          )}`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          },
         );
 
         const result = await response.json();
 
         if (!response.ok || !result.success) {
           throw new Error(
-            result.error || 'Unable to load persistent NDVI statistics.'
+            result.error || "Unable to load persistent NDVI statistics.",
           );
         }
 
@@ -155,7 +373,7 @@ export default function Home() {
         }
       } catch (error) {
         if (!controller.signal.aborted) {
-          console.error('Persistent NDVI statistics error:', error);
+          console.error("Persistent NDVI statistics error:", error);
         }
       }
     };
@@ -169,35 +387,33 @@ export default function Home() {
     appliedStartDate,
     appliedEndDate,
     mapUrl,
-    isUpdating
+    isUpdating,
+    timeSeriesMetadata,
   ]);
 
+  useEffect(() => {
+    if (selectedRegion) {
+      // Let MapController handle the zoom via flyToBounds
+      // Don't override with setCenter/setZoom here
+      setBounds(null);
+    }
+  }, [selectedRegion]);
 
+  useEffect(() => {
+    if (!mapInstance) return;
 
-useEffect(() => {
-  if (selectedRegion) {
-    // Let MapController handle the zoom via flyToBounds
-    // Don't override with setCenter/setZoom here
-    setBounds(null);
-  }
-}, [selectedRegion]);
+    const resizeTimer = setTimeout(() => {
+      mapInstance.invalidateSize();
+    }, 350);
 
-useEffect(() => {
-  if (!mapInstance) return;
-
-  const resizeTimer = setTimeout(() => {
-    mapInstance.invalidateSize();
-  }, 350);
-
-  return () => clearTimeout(resizeTimer);
-}, [isPanelVisible, mapInstance]);
-
+    return () => clearTimeout(resizeTimer);
+  }, [isPanelVisible, mapInstance]);
 
   useEffect(() => {
     if (selectedRegion) {
       console.log(selectedRegion);
       const filteredProvinces = provincesData.filter(
-        (prov) => prov.ADM1_PCODE === (selectedRegion)
+        (prov) => prov.ADM1_PCODE === selectedRegion,
       );
       setProvinces(filteredProvinces);
     } else {
@@ -209,7 +425,7 @@ useEffect(() => {
   useEffect(() => {
     if (selectedProvince) {
       const filteredMunicipalities = municipalitiesData.filter(
-        (munc) => munc.ADM2_PCODE === (selectedProvince)
+        (munc) => munc.ADM2_PCODE === selectedProvince,
       );
       setMunicipalities(filteredMunicipalities);
     } else {
@@ -219,31 +435,31 @@ useEffect(() => {
   }, [selectedProvince]);
 
   // Show panels based on selected layer
-useEffect(() => {
-  if (selectedLayer === 'ndvi') {
-    setIsLegendVisible(false);
-    setIsGraphVisible(false);
-    setIsTimeControllerVisible(false);
-    setShowModal(false);
-  } else if (selectedLayer === 'decline') {
-    setIsLegendVisible(false);
-    setIsGraphVisible(false);
-    setIsTimeControllerVisible(false);
-    setShowModal(false);
-    setTimeSeriesData([]);
-    setTimeSeriesMaps([]);
-    setCalendarDayAverages([]);
-    setSelectedDate(null);
-  } else {
-    setIsLegendVisible(false);
-    setIsGraphVisible(false);
-    setIsTimeControllerVisible(false);
-    setTimeSeriesData([]);
-    setTimeSeriesMaps([]);
-    setCalendarDayAverages([]);
-    setSelectedDate(null);
-  }
-}, [selectedLayer]);
+  useEffect(() => {
+    if (selectedLayer === "ndvi") {
+      setIsLegendVisible(false);
+      setIsGraphVisible(false);
+      setIsTimeControllerVisible(false);
+      setShowModal(false);
+    } else if (selectedLayer === "decline") {
+      setIsLegendVisible(false);
+      setIsGraphVisible(false);
+      setIsTimeControllerVisible(false);
+      setShowModal(false);
+      setTimeSeriesData([]);
+      setTimeSeriesMaps([]);
+      setCalendarDayAverages([]);
+      setSelectedDate(null);
+    } else {
+      setIsLegendVisible(false);
+      setIsGraphVisible(false);
+      setIsTimeControllerVisible(false);
+      setTimeSeriesData([]);
+      setTimeSeriesMaps([]);
+      setCalendarDayAverages([]);
+      setSelectedDate(null);
+    }
+  }, [selectedLayer]);
 
   // Function to update map view when bounds/center/zoom changes
   useEffect(() => {
@@ -251,18 +467,18 @@ useEffect(() => {
       try {
         const leafletBounds = [
           [bounds.south, bounds.west],
-          [bounds.north, bounds.east]
+          [bounds.north, bounds.east],
         ];
         mapInstance.fitBounds(leafletBounds, {
           padding: [20, 20],
-          maxZoom: 15
+          maxZoom: 15,
         });
       } catch (e) {
-        console.warn('Error fitting bounds, using center/zoom fallback:', e);
+        console.warn("Error fitting bounds, using center/zoom fallback:", e);
         mapInstance.setView([center[0], center[1]], zoom);
       }
     } else if (mapInstance && center && zoom) {
-      console.log('Updating map view with center/zoom:', center, zoom);
+      console.log("Updating map view with center/zoom:", center, zoom);
       mapInstance.setView([center[0], center[1]], zoom);
     }
   }, [mapInstance, bounds, center, zoom]);
@@ -270,314 +486,308 @@ useEffect(() => {
   // Update map URL when time series date changes
   useEffect(() => {
     if (selectedDate && timeSeriesMaps.length > 0) {
-      const selectedMap = timeSeriesMaps.find(map => map.date === selectedDate);
+      const selectedMap = timeSeriesMaps.find(
+        (map) => map.date === selectedDate,
+      );
       if (selectedMap) {
         setCurrentTimeSeriesUrl(selectedMap.url);
       }
     } else {
-      setCurrentTimeSeriesUrl('');
+      setCurrentTimeSeriesUrl("");
     }
   }, [selectedDate, timeSeriesMaps]);
 
-const fetchMapData = async (
-  start = startDate,
-  end = endDate,
-  layerType = selectedLayer
-) => {
-  if (!layerType) {
-    setLoading(false);
-    return;
-  }
+  const fetchMapData = async (
+    start = startDate,
+    end = endDate,
+    layerType = selectedLayer,
+  ) => {
+    if (!layerType) {
+      setLoading(false);
+      return;
+    }
 
-  try {
-    setLoading(true);
-    setIsUpdating(true);
+    try {
+      setLoading(true);
+      setIsUpdating(true);
+      setError(null);
+
+      /*
+       * Keep the currently loaded Earth Engine layer
+       * visible while a replacement is being prepared.
+       */
+      setCurrentTimeSeriesUrl("");
+
+      if (layerType === "ndvi") {
+        setMapUrl("");
+        setTimeSeriesMetadata(null);
+        setPersistentOverlayUrl("");
+        setPersistentNdviStats(null);
+
+        const selectedYear = getYear(end);
+
+        if (!selectedYear) {
+          throw new Error("Please select a current year.");
+        }
+
+        if (selectedRegion !== "PH17" || selectedProvince !== "PH17053") {
+          throw new Error(
+            "The Earth Engine NDVI prototype is currently available for Palawan only.",
+          );
+        }
+
+        const response = await fetch(
+          `/api/ndvi?year=${encodeURIComponent(
+            selectedYear,
+          )}&municipality=${encodeURIComponent(selectedMunicipality || "")}`,
+          {
+            cache: "no-store",
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.error || "Earth Engine could not generate the NDVI map.",
+          );
+        }
+
+        console.log("Earth Engine NDVI result:", result);
+
+        setMapUrl(result.mapUrl);
+
+        // Load the persistent mangrove candidate outline.
+        try {
+          const overlayResponse = await fetch(
+            `/api/persistent-mvi-overlay?startYear=${encodeURIComponent(getYear(start))}&endYear=${encodeURIComponent(selectedYear)}&municipality=${encodeURIComponent(selectedMunicipality || "")}`,
+            { cache: "no-store" },
+          );
+
+          const overlayResult = await overlayResponse.json();
+
+          if (overlayResponse.ok && overlayResult.success) {
+            setPersistentOverlayUrl(overlayResult.mapUrl);
+          } else {
+            setPersistentOverlayUrl("");
+            console.error("Persistent overlay could not be loaded.");
+          }
+        } catch (overlayError) {
+          console.error("Persistent overlay error:", overlayError);
+          setPersistentOverlayUrl("");
+        }
+
+        setIsLegendVisible(true);
+
+        setTimeSeriesMetadata(result.metadata || null);
+
+        const focusBounds = result.metadata?.focusArea?.bounds;
+
+        if (focusBounds) {
+          setBounds(focusBounds);
+        } else {
+          setCenter(PALAWAN_CENTER);
+          setZoom(PALAWAN_ZOOM);
+          setBounds(null);
+        }
+      }
+
+      if (layerType === "decline") {
+        const historicalYear = getYear(start);
+        const currentYear = getYear(end);
+
+        if (!historicalYear || !currentYear) {
+          throw new Error(
+            "Please select both a historical year and a current year.",
+          );
+        }
+
+        if (historicalYear >= currentYear) {
+          throw new Error("Historical year must be earlier than current year.");
+        }
+
+        if (selectedRegion !== "PH17" || selectedProvince !== "PH17053") {
+          throw new Error(
+            "The mangrove change prototype is currently available for Palawan only.",
+          );
+        }
+
+        /*
+         * Remove the previously displayed map while
+         * Earth Engine prepares the new change layer.
+         */
+        setMapUrl("");
+        setTimeSeriesMetadata(null);
+        setGmwChangeUrl("");
+        setGmwFullMapUrl("");
+
+        const response = await fetch(
+          `/api/mangrove-change?historicalYear=${encodeURIComponent(
+            historicalYear,
+          )}&currentYear=${encodeURIComponent(
+            currentYear,
+          )}&municipality=${encodeURIComponent(selectedMunicipality || "")}`,
+          {
+            cache: "no-store",
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.error ||
+              "Earth Engine could not generate the mangrove candidate change map.",
+          );
+        }
+
+        console.log("Earth Engine mangrove candidate change result:", result);
+
+        setMapUrl(result.mapUrl);
+
+        setTimeSeriesMetadata(result.metadata || null);
+
+        /*
+         * We will use this to show the
+         * green-red-blue change legend.
+         */
+        setIsLegendVisible(true);
+
+        const focusBounds = result.metadata?.focusArea?.bounds;
+
+        if (focusBounds) {
+          setBounds(focusBounds);
+        } else {
+          setCenter(PALAWAN_CENTER);
+          setZoom(PALAWAN_ZOOM);
+          setBounds(null);
+        }
+      }
+
+      if (layerType === "mvi") {
+        /*
+         * The selected current/end year controls
+         * which annual MVI candidate map is displayed.
+         */
+        const selectedYear = getYear(end);
+
+        if (!selectedYear) {
+          throw new Error(
+            "Please select a current year for the MVI candidate map.",
+          );
+        }
+
+        if (selectedRegion !== "PH17" || selectedProvince !== "PH17053") {
+          throw new Error(
+            "The MVI candidate prototype is currently available for Palawan only.",
+          );
+        }
+
+        const referenceParameter = showReferenceOutline
+          ? referenceSource
+          : "none";
+
+        const response = await fetch(
+          `/api/mangrove-year?year=${encodeURIComponent(
+            selectedYear,
+          )}&reference=${encodeURIComponent(
+            referenceParameter,
+          )}&municipality=${encodeURIComponent(selectedMunicipality || "")}`,
+          {
+            cache: "no-store",
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.error ||
+              "Earth Engine could not generate the annual mangrove candidate map.",
+          );
+        }
+
+        console.log("Earth Engine annual mangrove result:", result);
+
+        setMapUrl(result.mapUrl);
+
+        setTimeSeriesMetadata(result.metadata || null);
+
+        /*
+         * No separate legend panel yet.
+         * The temporary candidate colors are described
+         * in the map information box.
+         */
+
+        setIsLegendVisible(false);
+
+        // Get the selected municipality's geographic bounds.
+        const focusBounds = result.metadata?.focusArea?.bounds;
+
+        if (focusBounds) {
+          // Zoom to the selected municipality.
+          setBounds(focusBounds);
+        } else {
+          // Restore the default Palawan view.
+          setCenter(PALAWAN_CENTER);
+          setZoom(PALAWAN_ZOOM);
+          setBounds(null);
+        }
+      }
+    } catch (error) {
+      console.error("Map update error:", error);
+
+      /*
+       * Keep the last successful map visible
+       * when the new request fails.
+       */
+      setIsLegendVisible(false);
+
+      setError(error.message || "Something went wrong while updating the map.");
+    } finally {
+      /*
+       * Always stop the loading indicators,
+       * whether the request succeeds or fails.
+       */
+      setLoading(false);
+      setIsUpdating(false);
+    }
+  };
+
+  const handleLayerChange = (layerType) => {
+    setSelectedLayer(layerType);
+    setMapUrl("");
+    setCurrentTimeSeriesUrl("");
     setError(null);
 
+    setCenter(DEFAULT_CENTER);
+    setZoom(DEFAULT_ZOOM);
+    setBounds(null);
+
+    setTimeSeriesData([]);
+    setTimeSeriesMaps([]);
+    setCalendarDayAverages([]);
+    setSelectedDate(null);
+
+    setHasAppliedStudyPeriod(false);
+    setAppliedStartDate("");
+    setAppliedEndDate("");
+
     /*
-    * Keep the currently loaded Earth Engine layer
-    * visible while a replacement is being prepared.
-    */
-    setCurrentTimeSeriesUrl('');
-
-    if (layerType === 'ndvi') {
-      const selectedYear = getYear(end);
-
-      if (!selectedYear) {
-        throw new Error(
-          'Please select a current year.'
-        );
-      }
-
-      if (
-        selectedRegion !== 'PH17' ||
-        selectedProvince !== 'PH17053'
-      ) {
-        throw new Error(
-          'The Earth Engine NDVI prototype is currently available for Palawan only.'
-        );
-      }
-
-
-      const response = await fetch(
-        `/api/ndvi?year=${encodeURIComponent(
-          selectedYear
-        )}`,
-        {
-          cache: 'no-store'
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.error ||
-          'Earth Engine could not generate the NDVI map.'
-        );
-      }
-
-      console.log(
-        'Earth Engine NDVI result:',
-        result
-      );
-
-
-      setMapUrl(result.mapUrl);
-
-      // Load the persistent mangrove candidate outline.
-      try {
-        const overlayResponse = await fetch(
-          `/api/persistent-mvi-overlay?startYear=${encodeURIComponent(getYear(start))}&endYear=${encodeURIComponent(selectedYear)}`,
-          { cache: 'no-store' }
-        );
-
-
-        const overlayResult = await overlayResponse.json();
-
-        if (overlayResponse.ok && overlayResult.success) {
-          setPersistentOverlayUrl(overlayResult.mapUrl);
-        } else {
-          setPersistentOverlayUrl('');
-          console.error('Persistent overlay could not be loaded.');
-        }
-      } catch (overlayError) {
-        console.error('Persistent overlay error:', overlayError);
-        setPersistentOverlayUrl('');
-      }
-
-      setIsLegendVisible(true);
-
-
-      setTimeSeriesMetadata(
-        result.metadata || null
-      );
-
-      setCenter(PALAWAN_CENTER);
-      setZoom(PALAWAN_ZOOM);
-      setBounds(null);
+     * MVI represents one annual mangrove extent,
+     * so it only needs one selected year.
+     *
+     * Require the user to choose the observation year.
+     */
+    if (layerType === "mvi") {
+      setStartDate("");
+      setEndDate("");
     }
 
-if (layerType === 'decline') {
-  const historicalYear = getYear(start);
-  const currentYear = getYear(end);
-
-  if (!historicalYear || !currentYear) {
-    throw new Error(
-      'Please select both a historical year and a current year.'
-    );
-  }
-
-  if (historicalYear >= currentYear) {
-    throw new Error(
-      'Historical year must be earlier than current year.'
-    );
-  }
-
-  if (
-    selectedRegion !== 'PH17' ||
-    selectedProvince !== 'PH17053'
-  ) {
-    throw new Error(
-      'The mangrove change prototype is currently available for Palawan only.'
-    );
-  }
-
-  /*
-   * Remove the previously displayed map while
-   * Earth Engine prepares the new change layer.
-   */
-  setMapUrl('');
-
-  const response = await fetch(
-    `/api/mangrove-change?historicalYear=${encodeURIComponent(
-      historicalYear
-    )}&currentYear=${encodeURIComponent(
-      currentYear
-    )}`,
-    {
-      cache: 'no-store'
+    if (layerType) {
+      setShowModal(false);
     }
-  );
-
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(
-      result.error ||
-      'Earth Engine could not generate the mangrove candidate change map.'
-    );
-  }
-
-  console.log(
-    'Earth Engine mangrove candidate change result:',
-    result
-  );
-
-  setMapUrl(result.mapUrl);
-
-  setTimeSeriesMetadata(
-    result.metadata || null
-  );
-
-  /*
-   * We will use this to show the
-   * green-red-blue change legend.
-   */
-  setIsLegendVisible(true);
-
-  setCenter(PALAWAN_CENTER);
-  setZoom(PALAWAN_ZOOM);
-  setBounds(null);
-}
-
-if (layerType === 'mvi') {
-  /*
-   * The selected current/end year controls
-   * which annual MVI candidate map is displayed.
-   */
-  const selectedYear = getYear(end);
-
-  if (!selectedYear) {
-    throw new Error(
-      'Please select a current year for the MVI candidate map.'
-    );
-  }
-
-  if (
-    selectedRegion !== 'PH17' ||
-    selectedProvince !== 'PH17053'
-  ) {
-    throw new Error(
-      'The MVI candidate prototype is currently available for Palawan only.'
-    );
-  }
-
-const referenceParameter =
-  showReferenceOutline
-    ? referenceSource
-    : 'none';
-
-const response = await fetch(
-  `/api/mangrove-year?year=${encodeURIComponent(
-    selectedYear
-  )}&reference=${encodeURIComponent(
-    referenceParameter
-  )}`
-);
-
-  const result = await response.json();
-
-  if (!response.ok || !result.success) {
-    throw new Error(
-      result.error ||
-      'Earth Engine could not generate the annual mangrove candidate map.'
-    );
-  }
-
-  console.log(
-    'Earth Engine annual mangrove result:',
-    result
-  );
-
-  setMapUrl(result.mapUrl);
-
-  setTimeSeriesMetadata(
-    result.metadata || null
-  );
-
-  /*
-   * No separate legend panel yet.
-   * The temporary candidate colors are described
-   * in the map information box.
-   */
-  setIsLegendVisible(false);
-
-  setCenter(PALAWAN_CENTER);
-  setZoom(PALAWAN_ZOOM);
-  setBounds(null);
-}
-
-  } catch (error) {
-    console.error(
-      'Map update error:',
-      error
-    );
-
-    /*
-     * Keep the last successful map visible
-     * when the new request fails.
-     */
-    setIsLegendVisible(false);
-
-    setError(
-      error.message ||
-      'Something went wrong while updating the map.'
-    );
-  } finally {
-    /*
-     * Always stop the loading indicators,
-     * whether the request succeeds or fails.
-     */
-    setLoading(false);
-    setIsUpdating(false);
-  }
-};
-
-const handleLayerChange = (layerType) => {
-  setSelectedLayer(layerType);
-  setMapUrl('');
-  setCurrentTimeSeriesUrl('');
-  setError(null);
-
-  setCenter(DEFAULT_CENTER);
-  setZoom(DEFAULT_ZOOM);
-  setBounds(null);
-
-  setTimeSeriesData([]);
-  setTimeSeriesMaps([]);
-  setCalendarDayAverages([]);
-  setSelectedDate(null);
-
-  setHasAppliedStudyPeriod(false);
-  setAppliedStartDate('');
-  setAppliedEndDate('');
-
-  /*
-   * MVI represents one annual mangrove extent,
-   * so it only needs one selected year.
-   *
-   * Require the user to choose the observation year.
-   */
-  if (layerType === 'mvi') {
-    setStartDate('');
-    setEndDate('');
-  }
-
-  if (layerType) {
-    setShowModal(false);
-  }
-};
+  };
 
   const handleRegionChange = (regionId) => {
     setSelectedRegion(regionId || null);
@@ -585,8 +795,8 @@ const handleLayerChange = (layerType) => {
     setSelectedMunicipality(null);
 
     setHasAppliedStudyPeriod(false);
-    setAppliedStartDate('');
-    setAppliedEndDate('');
+    setAppliedStartDate("");
+    setAppliedEndDate("");
   };
 
   const handleProvinceChange = (provinceId) => {
@@ -594,96 +804,85 @@ const handleLayerChange = (layerType) => {
     setSelectedMunicipality(null);
 
     setHasAppliedStudyPeriod(false);
-    setAppliedStartDate('');
-    setAppliedEndDate('');
+    setAppliedStartDate("");
+    setAppliedEndDate("");
   };
 
   const handleMunicipalityChange = (municipalityId) => {
     setSelectedMunicipality(municipalityId || null);
   };
 
-  const handleDateChange = ({ startDate: newStartDate, endDate: newEndDate }) => {
-    setMapUrl('');
+  const handleDateChange = ({
+    startDate: newStartDate,
+    endDate: newEndDate,
+  }) => {
+    setMapUrl("");
     setTimeSeriesMetadata(null);
     setStartDate(newStartDate);
     setEndDate(newEndDate);
 
     // Hide the current raster until the user clicks Apply Changes again
     setHasAppliedStudyPeriod(false);
-    setAppliedStartDate('');
-    setAppliedEndDate('');
+    setAppliedStartDate("");
+    setAppliedEndDate("");
   };
 
-const handleUpdateMap = (start, end) => {
-  /*
-   * MVI mode uses only one annual map year.
-   */
-  if (selectedLayer === 'mvi') {
-    const selectedMviYear = getYear(end);
+  const handleUpdateMap = (start, end) => {
+    /*
+     * MVI mode uses only one annual map year.
+     */
+    if (selectedLayer === "mvi") {
+      const selectedMviYear = getYear(end);
 
-    if (!selectedMviYear) {
+      if (!selectedMviYear) {
+        setError("Please select an MVI year.");
+        return;
+      }
+
+      setAppliedStartDate("");
+      setAppliedEndDate(String(selectedMviYear));
+
+      setHasAppliedStudyPeriod(true);
+      setIsLegendVisible(false);
+      setError(null);
+
+      fetchMapData("", String(selectedMviYear), "mvi");
+
+      return;
+    }
+
+    /*
+     * NDVI comparison and decline/change mode
+     * continue using historical and current years.
+     */
+    const startYear = getYear(start);
+    const endYear = getYear(end);
+
+    if (!startYear || !endYear) {
+      setError("Please select a historical year and a current year.");
+      return;
+    }
+
+    if (startYear > endYear) {
       setError(
-        'Please select an MVI year.'
+        "Historical year must be earlier than or equal to current year.",
       );
       return;
     }
 
-    setAppliedStartDate('');
-    setAppliedEndDate(
-      String(selectedMviYear)
-    );
-
+    setAppliedStartDate(start);
+    setAppliedEndDate(end);
     setHasAppliedStudyPeriod(true);
-    setIsLegendVisible(false);
     setError(null);
 
-    fetchMapData(
-      '',
-      String(selectedMviYear),
-      'mvi'
-    );
+    if (selectedLayer === "ndvi") {
+      setIsLegendVisible(true);
+    } else {
+      setIsLegendVisible(false);
+    }
 
-    return;
-  }
-
-  /*
-   * NDVI comparison and decline/change mode
-   * continue using historical and current years.
-   */
-  const startYear = getYear(start);
-  const endYear = getYear(end);
-
-  if (!startYear || !endYear) {
-    setError(
-      'Please select a historical year and a current year.'
-    );
-    return;
-  }
-
-  if (startYear > endYear) {
-    setError(
-      'Historical year must be earlier than or equal to current year.'
-    );
-    return;
-  }
-
-  setAppliedStartDate(start);
-  setAppliedEndDate(end);
-  setHasAppliedStudyPeriod(true);
-  setError(null);
-
-  if (selectedLayer === 'ndvi') {
-    setIsLegendVisible(true);
-  } else {
-    setIsLegendVisible(false);
-  }
-
-  fetchMapData(
-    start,
-    end,
-    selectedLayer
-  );
-};
+    fetchMapData(start, end, selectedLayer);
+  };
 
   const togglePanel = () => {
     setIsPanelVisible(!isPanelVisible);
@@ -720,40 +919,48 @@ const handleUpdateMap = (start, end) => {
     if (value === null || value === undefined || isNaN(value)) return null;
 
     // Your decline raster is 1 = decline, 0 = no decline
-    if (value >= 1) return 'rgba(255, 0, 0, 0.85)';
+    if (value >= 1) return "rgba(255, 0, 0, 0.85)";
 
     // Hide non-decline areas
     return null;
   };
 
-  const renderMapLayers = ({ TileLayer, ImageOverlay, Marker, Popup, map }) => {
+  const renderMapLayers = ({
+    TileLayer,
+    ImageOverlay,
+    Marker,
+    Popup,
+    GeoJSON,
+    map,
+  }) => {
     // Store map instance for programmatic control
     if (map && !mapInstance) {
       setMapInstance(map);
     }
-    
-    // Determine which URL to use for the tile layer
-    const activeTileUrl = currentTimeSeriesUrl || mapUrl;
+
+    const activeTileUrl =
+      selectedLayer === "decline" && changeMapView === "gmw"
+        ? gmwFullMapUrl
+        : currentTimeSeriesUrl || mapUrl;
 
     const appliedStartYear = getYear(appliedStartDate);
     const appliedEndYear = getYear(appliedEndDate);
 
     const shouldShowDecline =
-      selectedLayer === 'decline' &&
-      selectedRegion === 'PH17' &&
-      selectedProvince === 'PH17053' &&
+      selectedLayer === "decline" &&
+      selectedRegion === "PH17" &&
+      selectedProvince === "PH17053" &&
       hasAppliedStudyPeriod &&
       appliedStartYear === 2019 &&
       appliedEndYear === 2024;
 
-  const shouldShowNdvi =
-    selectedLayer === 'ndvi' &&
-    selectedRegion === 'PH17' &&
-    selectedProvince === 'PH17053' &&
-    hasAppliedStudyPeriod &&
-    appliedEndYear >= 2019 &&
-    appliedEndYear <= 2025;
-
+    const shouldShowNdvi =
+      selectedLayer === "ndvi" &&
+      selectedRegion === "PH17" &&
+      selectedProvince === "PH17053" &&
+      hasAppliedStudyPeriod &&
+      appliedEndYear >= 2019 &&
+      appliedEndYear <= 2025;
 
     // console.log('selectedLayer:', selectedLayer);
     // console.log('selectedRegion:', selectedRegion);
@@ -775,8 +982,29 @@ const handleUpdateMap = (start, end) => {
         {/* Base Map Layer */}
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; OpenStreetMap contributors'
+          attribution="&copy; OpenStreetMap contributors"
         />
+
+        {/* Selected municipality boundary */}
+        {(selectedLayer === "mvi" ||
+          selectedLayer === "ndvi" ||
+          selectedLayer === "decline") &&
+          mapUrl &&
+          timeSeriesMetadata?.focusArea?.municipalityCode &&
+          timeSeriesMetadata?.focusArea?.boundaryGeoJson && (
+            <GeoJSON
+              key={timeSeriesMetadata.focusArea.municipalityCode}
+              data={timeSeriesMetadata.focusArea.boundaryGeoJson}
+              style={{
+                color: "#123B35",
+                weight: 2,
+                opacity: 1,
+                fill: false,
+                fillOpacity: 0,
+              }}
+              interactive={false}
+            />
+          )}
 
         {/* Data Layer */}
         {activeTileUrl && (
@@ -785,48 +1013,63 @@ const handleUpdateMap = (start, end) => {
             url={activeTileUrl}
             attribution="Google Earth Engine"
             opacity={1}
-
             /*
-            * Wait for the user's pan or zoom movement
-            * to finish before requesting the new tile set.
-            */
+             * Wait for the user's pan or zoom movement
+             * to finish before requesting the new tile set.
+             */
             updateWhenIdle={true}
             updateWhenZooming={false}
-
             /*
-            * Retain nearby tiles without requesting
-            * an excessive four-tile buffer.
-            */
+             * Retain nearby tiles without requesting
+             * an excessive four-tile buffer.
+             */
             keepBuffer={1}
-
             /*
-            * Prevent extra high-density tile requests.
-            */
+             * Prevent extra high-density tile requests.
+             */
             detectRetina={false}
-
             /*
-            * The stored asset has a 20-meter native grid.
-            * Above zoom 13, enlarge the prepared tiles.
-            */
+             * The stored asset has a 20-meter native grid.
+             * Above zoom 13, enlarge the prepared tiles.
+             */
             maxNativeZoom={13}
             maxZoom={18}
           />
         )}
 
+        {/* GMW mapped-change overlay */}
+        {selectedLayer === "decline" &&
+          showGmwChangeOverlay &&
+          gmwChangeUrl &&
+          mapUrl && (
+            <TileLayer
+              key={gmwChangeUrl}
+              url={gmwChangeUrl}
+              attribution="Global Mangrove Watch v4.1.12"
+              opacity={gmwOverlayOpacity}
+              zIndex={500}
+              updateWhenIdle={true}
+              updateWhenZooming={false}
+              keepBuffer={1}
+              detectRetina={false}
+              maxNativeZoom={13}
+              maxZoom={18}
+            />
+          )}
 
-      {/* Persistent mangrove candidate outline (2019–2025) */}
-      {selectedLayer === 'ndvi' &&
-        showPersistentOverlay &&
-        persistentOverlayUrl && (
-          <TileLayer
-            key={persistentOverlayUrl}
-            url={persistentOverlayUrl}
-            attribution="Google Earth Engine"
-            opacity={1}
-            maxNativeZoom={13}
-            maxZoom={18}
-          />
-        )}
+        {/* Persistent mangrove candidate outline (2019–2025) */}
+        {selectedLayer === "ndvi" &&
+          showPersistentOverlay &&
+          persistentOverlayUrl && (
+            <TileLayer
+              key={persistentOverlayUrl}
+              url={persistentOverlayUrl}
+              attribution="Google Earth Engine"
+              opacity={1}
+              maxNativeZoom={13}
+              maxZoom={18}
+            />
+          )}
 
         {/* {shouldShowNdvi && (
           <GeoTiffOverlay
@@ -918,55 +1161,68 @@ const handleUpdateMap = (start, end) => {
 
         {/* Welcome Modal */}
         {!selectedLayer && !loading && showModal && (
-          <div style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            background: 'rgba(255, 255, 255, 0.95)',
-            padding: '24px 32px',
-            borderRadius: '12px',
-            zIndex: 1000,
-            boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-            textAlign: 'center',
-            maxWidth: '300px'
-          }}>
+          <div
+            style={{
+              position: "absolute",
+              top: "50%",
+              left: "50%",
+              transform: "translate(-50%, -50%)",
+              background: "rgba(255, 255, 255, 0.95)",
+              padding: "24px 32px",
+              borderRadius: "12px",
+              zIndex: 1000,
+              boxShadow: "0 8px 24px rgba(0,0,0,0.15)",
+              textAlign: "center",
+              maxWidth: "300px",
+            }}
+          >
             <button
-              onClick={() => { setShowModal(false); }}
+              onClick={() => {
+                setShowModal(false);
+              }}
               style={{
-                position: 'absolute',
-                top: '10px',
-                right: '10px',
-                background: 'transparent',
-                border: 'none',
-                fontSize: '24px',
-                cursor: 'pointer',
-                color: '#6c757d',
-                lineHeight: '1',
-                padding: '0'
+                position: "absolute",
+                top: "10px",
+                right: "10px",
+                background: "transparent",
+                border: "none",
+                fontSize: "24px",
+                cursor: "pointer",
+                color: "#6c757d",
+                lineHeight: "1",
+                padding: "0",
               }}
             >
               &times;
             </button>
-            <div style={{
-              fontSize: '48px',
-              marginBottom: '16px'
-            }}>🛰️</div>
-            <h3 style={{
-              margin: '0 0 8px 0',
-              fontSize: '18px',
-              fontWeight: '600',
-              color: '#343a40'
-            }}>
+            <div
+              style={{
+                fontSize: "48px",
+                marginBottom: "16px",
+              }}
+            >
+              🛰️
+            </div>
+            <h3
+              style={{
+                margin: "0 0 8px 0",
+                fontSize: "18px",
+                fontWeight: "600",
+                color: "#343a40",
+              }}
+            >
               Welcome to MangroveLens
             </h3>
-            <p style={{
-              margin: 0,
-              fontSize: '14px',
-              color: '#6c757d',
-              lineHeight: '1.4'
-            }}>
-              Select a mangrove layer to explore NDVI comparison and possible vegetation decline in your study area.
+            <p
+              style={{
+                margin: 0,
+                fontSize: "14px",
+                color: "#6c757d",
+                lineHeight: "1.4",
+              }}
+            >
+              Select a mangrove layer to explore NDVI comparison and possible
+              vegetation decline in your study area.
             </p>
           </div>
         )}
@@ -1066,44 +1322,45 @@ const handleUpdateMap = (start, end) => {
         */}
 
         {/* Time Controller for NDVI */}
-        {selectedLayer === 'ndvi' && timeSeriesMaps.length > 0 && !isTimeControllerVisible && (
-          <button
-            onClick={toggleTimeController}
-            style={{
-              position: 'absolute',
-              bottom: '20px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              zIndex: 1001,
-              background: 'rgba(255, 255, 255, 0.95)',
-              border: '1px solid #dee2e6',
-              borderRadius: '6px',
-              padding: '10px 16px',
-              cursor: 'pointer',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-              fontSize: '14px',
-              transition: 'all 0.3s ease',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              fontWeight: '500',
-              color: '#495057'
-            }}
-            title="Show Time Controls"
-            onMouseEnter={(e) => {
-              e.target.style.background = 'rgba(255, 255, 255, 1)';
-              e.target.style.transform = 'translateX(-50%) scale(1.05)';
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.background = 'rgba(255, 255, 255, 0.95)';
-              e.target.style.transform = 'translateX(-50%) scale(1)';
-            }}
-          >
-            <span>⏯️</span>
-            Time Controls ({timeSeriesMaps.length} maps)
-          </button>
-        )}
-
+        {selectedLayer === "ndvi" &&
+          timeSeriesMaps.length > 0 &&
+          !isTimeControllerVisible && (
+            <button
+              onClick={toggleTimeController}
+              style={{
+                position: "absolute",
+                bottom: "20px",
+                left: "50%",
+                transform: "translateX(-50%)",
+                zIndex: 1001,
+                background: "rgba(255, 255, 255, 0.95)",
+                border: "1px solid #dee2e6",
+                borderRadius: "6px",
+                padding: "10px 16px",
+                cursor: "pointer",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+                fontSize: "14px",
+                transition: "all 0.3s ease",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                fontWeight: "500",
+                color: "#495057",
+              }}
+              title="Show Time Controls"
+              onMouseEnter={(e) => {
+                e.target.style.background = "rgba(255, 255, 255, 1)";
+                e.target.style.transform = "translateX(-50%) scale(1.05)";
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.background = "rgba(255, 255, 255, 0.95)";
+                e.target.style.transform = "translateX(-50%) scale(1)";
+              }}
+            >
+              <span>⏯️</span>
+              Time Controls ({timeSeriesMaps.length} maps)
+            </button>
+          )}
 
         {/* Annual NDVI Graph */}
         {shouldShowNdvi && appliedStartYear && appliedEndYear && (
@@ -1112,9 +1369,13 @@ const handleUpdateMap = (start, end) => {
             endYear={appliedEndYear}
             ndviMeans={persistentNdviStats?.ndviMeans ?? []}
             persistentAreaHa={persistentNdviStats?.persistentAreaHa ?? null}
+            focusAreaName={
+              timeSeriesMetadata?.focusArea?.municipalityCode
+                ? `${timeSeriesMetadata.focusArea.name}, Palawan`
+                : "Palawan"
+            }
           />
         )}
-
 
         {/* NDVI Graph Panel */}
         {/* {selectedLayer === 'ndvi' && (
@@ -1130,116 +1391,199 @@ const handleUpdateMap = (start, end) => {
     );
   };
 
-  
-  const selectedYearLabel = getYear(endDate) || '—';
+  const selectedYearLabel = getYear(endDate) || "—";
 
   // Annual mean NDVI for the selected observation years.
   // Each value uses that year's own MVI mangrove candidate extent.
   const historicalNdviYear = getYear(appliedStartDate);
   const currentNdviYear = getYear(appliedEndDate);
 
-  const historicalAnnualNdvi = ANNUAL_NDVI_MEANS.find(
-    (item) => item.year === historicalNdviYear
+  const isMunicipalityNdvi = Boolean(
+    timeSeriesMetadata?.focusArea?.municipalityCode,
   );
 
-  const currentAnnualNdvi = ANNUAL_NDVI_MEANS.find(
-    (item) => item.year === currentNdviYear
-  );
+  const historicalAnnualNdvi = isMunicipalityNdvi
+    ? persistentNdviStats?.annualNdviMeans?.startYear
+    : ANNUAL_NDVI_MEANS.find((item) => item.year === historicalNdviYear);
 
-  const activeView = selectedLayer === 'ndvi' ? 'trends'
-    : selectedLayer === 'decline' ? 'decline'
-    : showReferenceOutline ? 'comparison' : 'extent';
+  const currentAnnualNdvi = isMunicipalityNdvi
+    ? persistentNdviStats?.annualNdviMeans?.endYear
+    : ANNUAL_NDVI_MEANS.find((item) => item.year === currentNdviYear);
+
+  const activeView =
+    selectedLayer === "ndvi"
+      ? "trends"
+      : selectedLayer === "decline"
+        ? "decline"
+        : showReferenceOutline
+          ? "comparison"
+          : "extent";
   const hasLiveMap = Boolean(mapUrl);
   const selectView = (view) => {
-    if (view === 'extent' || view === 'comparison') {
-      const outline = view === 'comparison';
+    if (view === "extent" || view === "comparison") {
+      const outline = view === "comparison";
       setShowReferenceOutline(outline);
-      setReferenceSource('gmw');
-      if (selectedLayer !== 'mvi') {
-        handleLayerChange('mvi');
+      setReferenceSource("gmw");
+      if (selectedLayer !== "mvi") {
+        handleLayerChange("mvi");
       } else {
-        setMapUrl('');
+        setMapUrl("");
         setTimeSeriesMetadata(null);
       }
-    } else if (view === 'trends' && selectedLayer !== 'ndvi') {
-      handleLayerChange('ndvi');
-    } else if (view === 'decline' && selectedLayer !== 'decline') {
-      handleLayerChange('decline');
+    } else if (view === "trends" && selectedLayer !== "ndvi") {
+      handleLayerChange("ndvi");
+    } else if (view === "decline" && selectedLayer !== "decline") {
+      handleLayerChange("decline");
     }
   };
 
   return (
-    <Layout>
+    <Layout selectedLayer={selectedLayer}>
       <div className={styles.pageShell}>
         <nav className={styles.rail} aria-label="Primary navigation">
           <div className={styles.mark} title="MangroveLens">
             <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <path d="M16 27V12m0 9-9 5m9-7 8 6M16 13c-8 0-11-5-10-10 7 0 10 3 10 10Zm0-1c0-7 5-10 11-10 0 6-4 10-11 10Z"
-                stroke="#c7f6e0" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round"/>
+              <path
+                d="M16 27V12m0 9-9 5m9-7 8 6M16 13c-8 0-11-5-10-10 7 0 10 3 10 10Zm0-1c0-7 5-10 11-10 0 6-4 10-11 10Z"
+                stroke="#c7f6e0"
+                strokeWidth="2.6"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
             </svg>
           </div>
-          <button title="Overview" aria-label="Overview" type="button"
-            className={styles.navButton} onClick={()=>selectView('extent')}>
-            <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" aria-hidden="true">
-              <rect x="3" y="3" width="8" height="8" rx="2"/>
-              <rect x="13" y="3" width="8" height="5" rx="2"/>
-              <rect x="13" y="10" width="8" height="11" rx="2"/>
-              <rect x="3" y="13" width="8" height="8" rx="2"/>
+          <button
+            title="Overview"
+            aria-label="Overview"
+            type="button"
+            className={styles.navButton}
+            onClick={() => selectView("extent")}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="8" height="8" rx="2" />
+              <rect x="13" y="3" width="8" height="5" rx="2" />
+              <rect x="13" y="10" width="8" height="11" rx="2" />
+              <rect x="3" y="13" width="8" height="8" rx="2" />
             </svg>
           </button>
-          <button title="Map Explorer" aria-label="Map Explorer" type="button"
-            className={activeView === 'extent' || activeView === 'comparison' ? styles.navActive : styles.navButton}
-            onClick={()=>selectView('extent')}>
-            <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" aria-hidden="true">
-              <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/>
+          <button
+            title="Map Explorer"
+            aria-label="Map Explorer"
+            type="button"
+            className={
+              activeView === "extent" || activeView === "comparison"
+                ? styles.navActive
+                : styles.navButton
+            }
+            onClick={() => selectView("extent")}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15" />
             </svg>
           </button>
-          <button title="NDVI Trends" aria-label="NDVI Trends" type="button"
-            aria-pressed={activeView === 'trends'}
-            className={activeView === 'trends' ? styles.navActive : styles.navButton}
-            onClick={()=>selectView('trends')}>
-            <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" aria-hidden="true">
-              <path d="M4 19V6m0 13h16M7 15l4-4 3 2 5-7"/>
+          <button
+            title="NDVI Trends"
+            aria-label="NDVI Trends"
+            type="button"
+            aria-pressed={activeView === "trends"}
+            className={
+              activeView === "trends" ? styles.navActive : styles.navButton
+            }
+            onClick={() => selectView("trends")}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path d="M4 19V6m0 13h16M7 15l4-4 3 2 5-7" />
             </svg>
           </button>
-          <button title="Candidate Change" aria-label="Candidate Change" type="button"
-            aria-pressed={activeView === 'decline'}
-            className={activeView === 'decline' ? styles.navActive : styles.navButton}
-            onClick={()=>selectView('decline')}>
-            <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" aria-hidden="true">
+          <button
+            title="Candidate Change"
+            aria-label="Candidate Change"
+            type="button"
+            aria-pressed={activeView === "decline"}
+            className={
+              activeView === "decline" ? styles.navActive : styles.navButton
+            }
+            onClick={() => selectView("decline")}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
               <path d="M4 5v14h16M7 8l5 5 3-3 5 5m-4 0h4v-4" />
             </svg>
           </button>
           <div className={styles.navBottom}>
-            <button title="About the project" aria-label="About the project" type="button"
-              className={styles.navButton} onClick={()=>setShowProjectInfo(!showProjectInfo)}>
-              <svg viewBox="0 0 24 24" fill="none" strokeWidth="1.7" aria-hidden="true">
-                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3a7 7 0 0 0-.1-1l2-1.5-2-3.5-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-4L10 6a7 7 0 0 0-1.7 1L6 6 4 9.5 6 11a7 7 0 0 0 0 2l-2 1.5L6 18l2.3-1a7 7 0 0 0 1.7 1l.5 3h4l.5-3a7 7 0 0 0 1.7-1l2.3 1 2-3.5-2-1.5a7 7 0 0 0 .1-1Z"/>
+            <button
+              title="About the project"
+              aria-label="About the project"
+              type="button"
+              className={styles.navButton}
+              onClick={() => setShowProjectInfo(!showProjectInfo)}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="1.7"
+                aria-hidden="true"
+              >
+                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3a7 7 0 0 0-.1-1l2-1.5-2-3.5-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-4L10 6a7 7 0 0 0-1.7 1L6 6 4 9.5 6 11a7 7 0 0 0 0 2l-2 1.5L6 18l2.3-1a7 7 0 0 0 1.7 1l.5 3h4l.5-3a7 7 0 0 0 1.7-1l2.3 1 2-3.5-2-1.5a7 7 0 0 0 .1-1Z" />
               </svg>
             </button>
             <div className={styles.avatar}>ML</div>
           </div>
         </nav>
         {showProjectInfo && (
-          <div style={{position:'fixed',left:83,bottom:22,zIndex:1200,maxWidth:260,padding:15,
-            background:'white',border:'1px solid #e4ebe6',borderRadius:12,fontSize:12,
-            boxShadow:'0 12px 32px #153a3030'}}>
-            MangroveLens is a research prototype for monitoring provisional mangrove candidate extent.
-            <button type="button" style={{display:'block',marginTop:10}} onClick={()=>setShowProjectInfo(false)}>Close</button>
+          <div
+            style={{
+              position: "fixed",
+              left: 83,
+              bottom: 22,
+              zIndex: 1200,
+              maxWidth: 260,
+              padding: 15,
+              background: "white",
+              border: "1px solid #e4ebe6",
+              borderRadius: 12,
+              fontSize: 12,
+              boxShadow: "0 12px 32px #153a3030",
+            }}
+          >
+            MangroveLens is a research prototype for monitoring provisional
+            mangrove candidate extent.
+            <button
+              type="button"
+              style={{ display: "block", marginTop: 10 }}
+              onClick={() => setShowProjectInfo(false)}
+            >
+              Close
+            </button>
           </div>
         )}
         <div className={styles.content}>
           <div className={styles.headingRow}>
             <div>
               <h1>Mangrove Map Explorer</h1>
-              <p>Explore candidate extent and same-year reference agreement through time.</p>
-            </div>
-            <div className={styles.segmented} role="group" aria-label="Analysis mode">
-              {[['extent','Extent'],['comparison','Comparison'],['trends','Trends']].map(([view,label])=>(
-                <button key={view} type="button" aria-pressed={activeView===view}
-                  className={activeView===view ? styles.tabActive : styles.tab}
-                  onClick={()=>selectView(view)}>{label}</button>
-              ))}
+              <p>
+                Explore candidate extent and same-year reference agreement
+                through time.
+              </p>
             </div>
           </div>
           <div className={styles.workspace}>
@@ -1256,26 +1600,28 @@ const handleUpdateMap = (start, end) => {
                 isUpdating={isUpdating}
                 error={error}
                 showReferenceOutline={showReferenceOutline}
-                onShowReferenceOutlineChange={(value)=>{
+                onShowReferenceOutlineChange={(value) => {
                   setShowReferenceOutline(value);
-                  setMapUrl('');
+                  setMapUrl("");
                   setTimeSeriesMetadata(null);
                 }}
-
-              referenceSource={referenceSource}
-              onReferenceSourceChange={setReferenceSource}
-              showPersistentOverlay={showPersistentOverlay}
-              onShowPersistentOverlayChange={setShowPersistentOverlay}
-
+                referenceSource={referenceSource}
+                onReferenceSourceChange={setReferenceSource}
+                showPersistentOverlay={showPersistentOverlay}
+                onShowPersistentOverlayChange={setShowPersistentOverlay}
               />
             </section>
-            <section className={styles.mapCard} aria-label="Interactive Philippines map">
+            <section
+              className={styles.mapCard}
+              aria-label="Interactive Philippines map"
+            >
               <Map
                 center={center}
                 zoom={zoom}
                 selectedRegion={null}
                 selectedProvince={selectedProvince}
                 selectedLayer={selectedLayer}
+                onMapReady={setMapInstance}
               >
                 {renderMapLayers}
               </Map>
@@ -1286,13 +1632,46 @@ const handleUpdateMap = (start, end) => {
                   <div>
                     <strong>
                       {hasLiveMap
-                        ? `Palawan · ${selectedYearLabel} ${activeView === 'comparison' ? 'MVI + GMW outline' : selectedLayer === 'mvi' ? 'MVI candidate extent' : selectedLayer === 'ndvi' ? 'NDVI' : 'candidate change'}`
-                        : 'Philippines · Map overview'}
+                        ? selectedLayer === "decline"
+                          ? `${
+                              timeSeriesMetadata?.focusArea?.municipalityCode
+                                ? `${timeSeriesMetadata.focusArea.name}, Palawan`
+                                : "Palawan"
+                            } · ${getYear(appliedStartDate)}–${getYear(appliedEndDate)} · ${
+                              changeMapView === "gmw"
+                                ? "GMW mapped change"
+                                : changeMapView === "both"
+                                  ? "MVI + GMW comparison"
+                                  : "MVI candidate change"
+                            }`
+                          : `${
+                              (selectedLayer === "mvi" ||
+                                selectedLayer === "ndvi") &&
+                              timeSeriesMetadata?.focusArea?.municipalityCode
+                                ? `${timeSeriesMetadata.focusArea.name}, Palawan`
+                                : "Palawan"
+                            } · ${timeSeriesMetadata?.year || selectedYearLabel} ${
+                              activeView === "comparison"
+                                ? "MVI + GMW outline"
+                                : selectedLayer === "mvi"
+                                  ? "MVI candidate extent"
+                                  : selectedLayer === "ndvi"
+                                    ? "NDVI"
+                                    : "candidate change"
+                            }`
+                        : "Philippines · Map overview"}
                     </strong>
+
                     <small>
                       {hasLiveMap
-                        ? 'Sentinel-2 · Google Earth Engine layer'
-                        : 'OpenStreetMap basemap · Choose a year and update the map'}
+                        ? selectedLayer === "decline"
+                          ? changeMapView === "gmw"
+                            ? "Global Mangrove Watch v4.1.12 · Google Earth Engine"
+                            : changeMapView === "both"
+                              ? "Sentinel-2 MVI + GMW v4.1.12 · Google Earth Engine"
+                              : "Sentinel-2 MVI · Google Earth Engine"
+                          : "Sentinel-2 · Google Earth Engine layer"
+                        : "OpenStreetMap basemap · Choose a year and update the map"}
                     </small>
                   </div>
                 </div>
@@ -1308,99 +1687,479 @@ const handleUpdateMap = (start, end) => {
 
             <aside className={styles.infoCard} aria-label="Analysis summary">
               <h2>Analysis summary</h2>
+
+              {/* MVI and GMW map selection */}
+              {selectedLayer === "decline" &&
+                hasAppliedStudyPeriod &&
+                mapUrl && (
+                  <div
+                    style={{
+                      marginTop: "12px",
+                      marginBottom: "14px",
+                    }}
+                  >
+                    <p
+                      style={{
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        marginBottom: "8px",
+                      }}
+                    >
+                      Change Map Display
+                    </p>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "7px",
+                      }}
+                    >
+                      {[
+                        ["mvi", "MVI Only"],
+                        ["gmw", "GMW Only"],
+                        ["both", "MVI + GMW"],
+                      ].map(([value, label]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => {
+                            setChangeMapView(value);
+                            setShowGmwChangeOverlay(value === "both");
+                          }}
+                          style={{
+                            padding: "10px",
+                            borderRadius: "8px",
+                            border:
+                              changeMapView === value
+                                ? "2px solid #1F7664"
+                                : "1px solid #dce5df",
+                            background:
+                              changeMapView === value ? "#e6f4ed" : "#ffffff",
+                            color: "#173d35",
+                            cursor: "pointer",
+                            fontSize: "12px",
+                            fontWeight: changeMapView === value ? 700 : 400,
+                            textAlign: "left",
+                          }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              {/* GMW change comparison controls */}
+              {selectedLayer === "decline" &&
+                changeMapView === "both" &&
+                hasAppliedStudyPeriod &&
+                mapUrl && (
+                  <div
+                    style={{
+                      padding: "14px",
+                      marginTop: "12px",
+                      marginBottom: "16px",
+                      background: "#f5f7f6",
+                      border: "1px solid #e2e8e5",
+                      borderRadius: "12px",
+                    }}
+                  >
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "9px",
+                        cursor: "pointer",
+                        fontSize: "13px",
+                        fontWeight: 600,
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={showGmwChangeOverlay}
+                        onChange={(e) =>
+                          setShowGmwChangeOverlay(e.target.checked)
+                        }
+                      />
+                      Show GMW Change Overlay
+                    </label>
+
+                    {showGmwChangeOverlay && (
+                      <div style={{ marginTop: "14px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            fontSize: "12px",
+                            marginBottom: "7px",
+                          }}
+                        >
+                          <span>GMW Opacity</span>
+                          <strong>
+                            {Math.round(gmwOverlayOpacity * 100)}%
+                          </strong>
+                        </div>
+
+                        <input
+                          type="range"
+                          min="0"
+                          max="1"
+                          step="0.05"
+                          value={gmwOverlayOpacity}
+                          onChange={(e) =>
+                            setGmwOverlayOpacity(Number(e.target.value))
+                          }
+                          style={{
+                            width: "100%",
+                            accentColor: "#A855F7",
+                          }}
+                        />
+
+                        <p
+                          style={{
+                            fontSize: "11px",
+                            color: "#64748b",
+                            marginTop: "8px",
+                          }}
+                        >
+                          {!gmwChangeUrl
+                            ? "Loading GMW overlay..."
+                            : "GMW overlay loaded."}
+                        </p>
+
+                        <div
+                          style={{
+                            fontSize: "11px",
+                            lineHeight: "1.8",
+                            marginTop: "10px",
+                          }}
+                        >
+                          <div>
+                            <span style={{ color: "#A855F7" }}>●</span> GMW
+                            newly mapped
+                          </div>
+
+                          <div>
+                            <span style={{ color: "#FFB000" }}>●</span> GMW no
+                            longer mapped
+                          </div>
+                        </div>
+
+                        <p
+                          style={{
+                            fontSize: "10px",
+                            color: "#64748b",
+                            marginTop: "10px",
+                          }}
+                        >
+                          Global Mangrove Watch v4.1.12. Independent reference,
+                          not ground truth.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
               <div className={styles.status}>
-                <span className={styles.statusDot}/>
-                {hasLiveMap ? 'Map layer loaded' : 'Results will appear when connected'}
+                <span className={styles.statusDot} />
+                {hasLiveMap
+                  ? "Map layer loaded"
+                  : "Results will appear when connected"}
               </div>
 
-            {selectedLayer === 'ndvi' ? (
-              <>
-                <p className={styles.metricHead}>Annual NDVI Summary</p>
+              {selectedLayer === "ndvi" ? (
+                <>
+                  <p className={styles.metricHead}>Annual NDVI Summary</p>
 
-                <div className={styles.metric}>
-                  <div className={styles.metricLabel}>
-                    Start Year ({historicalNdviYear || '—'})
+                  <div className={styles.metric}>
+                    <div className={styles.metricLabel}>
+                      Start Year ({historicalNdviYear || "—"})
+                    </div>
+                    <p className={styles.metricValue}>
+                      {hasAppliedStudyPeriod &&
+                      mapUrl &&
+                      !isUpdating &&
+                      Number.isFinite(historicalAnnualNdvi?.meanNdvi)
+                        ? historicalAnnualNdvi.meanNdvi.toFixed(4)
+                        : "—"}
+                    </p>
+                    <div className={styles.metricSub}>
+                      {persistentNdviStats?.success &&
+                      historicalAnnualNdvi?.meanNdvi === null
+                        ? "No valid annual NDVI data"
+                        : "Annual mean NDVI"}
+                    </div>
                   </div>
-                  <p className={styles.metricValue}>
-                    {hasAppliedStudyPeriod && historicalAnnualNdvi
-                      ? historicalAnnualNdvi.meanNdvi.toFixed(4)
-                      : '—'}
+
+                  <div className={styles.metric}>
+                    <div className={styles.metricLabel}>
+                      End Year ({currentNdviYear || "—"})
+                    </div>
+                    <p className={styles.metricValue}>
+                      {hasAppliedStudyPeriod &&
+                      mapUrl &&
+                      !isUpdating &&
+                      Number.isFinite(currentAnnualNdvi?.meanNdvi)
+                        ? currentAnnualNdvi.meanNdvi.toFixed(4)
+                        : "—"}
+                    </p>
+                    <div className={styles.metricSub}>
+                      {persistentNdviStats?.success &&
+                      currentAnnualNdvi?.meanNdvi === null
+                        ? "No valid annual NDVI data"
+                        : "Annual mean NDVI"}
+                    </div>
+                  </div>
+
+                  <p className={styles.smallNote}>
+                    Each annual mean uses that year's MVI-derived mangrove
+                    candidate extent. These values describe vegetation
+                    greenness, not confirmed mangrove health or degradation.
                   </p>
-                  <div className={styles.metricSub}>
-                    Annual mean NDVI
-                  </div>
-                </div>
-
-                <div className={styles.metric}>
-                  <div className={styles.metricLabel}>
-                    End Year ({currentNdviYear || '—'})
-                  </div>
-                  <p className={styles.metricValue}>
-                    {hasAppliedStudyPeriod && currentAnnualNdvi
-                      ? currentAnnualNdvi.meanNdvi.toFixed(4)
-                      : '—'}
+                </>
+              ) : selectedLayer === "decline" ? (
+                <>
+                  <p className={styles.metricHead}>
+                    MVI Candidate Change Summary
                   </p>
-                  <div className={styles.metricSub}>
-                    Annual mean NDVI
-                  </div>
-                </div>
 
-                <p className={styles.smallNote}>
-                  Each annual mean uses that year's MVI-derived mangrove
-                  candidate extent. These values describe vegetation
-                  greenness, not confirmed mangrove health or degradation.
-                </p>
-              </>
-            ) : (
-              <>
-                <p className={styles.metricHead}>Selected observation</p>
+                  {hasAppliedStudyPeriod && mapUrl && !isUpdating && (
+                    <p className={styles.smallNote}>
+                      {timeSeriesMetadata?.focusArea?.name || "All of Palawan"}
+                      {" · "}
+                      {getYear(appliedStartDate)}–{getYear(appliedEndDate)}
+                    </p>
+                  )}
 
-                <div className={styles.metric}>
-                  <div className={styles.metricLabel}>
-                    {selectedLayer === 'mvi'
-                      ? 'MVI candidate extent'
-                      : 'Candidate change'}
-                  </div>
-                  <p className={styles.metricValue}>
-                    — <span className={styles.metricUnit}>ha</span>
+                  {[
+                    {
+                      label: "Persistent candidate",
+                      key: "persistentAreaHa",
+                      color: "#00C853",
+                      description: "Candidate in both selected years",
+                    },
+                    {
+                      label: "Candidate gain",
+                      key: "gainAreaHa",
+                      color: "#2979FF",
+                      description: "Candidate in the end year only",
+                    },
+                    {
+                      label: "Candidate loss",
+                      key: "lossAreaHa",
+                      color: "#FF1744",
+                      description: "Candidate in the start year only",
+                    },
+                    {
+                      label: "Net candidate change",
+                      key: "netChangeHa",
+                      color: "#173D35",
+                      description: "Candidate gain minus candidate loss",
+                    },
+                  ].map((item) => {
+                    const value =
+                      timeSeriesMetadata?.areaStatistics?.[item.key];
+
+                    const hasValue =
+                      hasAppliedStudyPeriod &&
+                      mapUrl &&
+                      !isUpdating &&
+                      timeSeriesMetadata?.areaStatistics?.hasValidComparison &&
+                      Number.isFinite(value);
+
+                    return (
+                      <div className={styles.metric} key={item.key}>
+                        <div
+                          className={styles.metricLabel}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "7px",
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: "10px",
+                              height: "10px",
+                              minWidth: "10px",
+                              borderRadius: "3px",
+                              background: item.color,
+                            }}
+                          />
+                          {item.label}
+                        </div>
+
+                        <p className={styles.metricValue}>
+                          {hasValue
+                            ? `${item.key === "netChangeHa" && value > 0 ? "+" : ""}${value.toLocaleString(
+                                "en-US",
+                                {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                },
+                              )}`
+                            : "—"}{" "}
+                          <span className={styles.metricUnit}>ha</span>
+                        </p>
+
+                        <div className={styles.metricSub}>
+                          {item.description}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {hasAppliedStudyPeriod &&
+                    mapUrl &&
+                    !isUpdating &&
+                    timeSeriesMetadata?.areaStatistics?.hasValidComparison ===
+                      false && (
+                      <p className={styles.smallNote}>
+                        No valid MVI comparison data is available for the
+                        selected area and years.
+                      </p>
+                    )}
+
+                  <p className={styles.smallNote}>
+                    Only pixels with valid MVI observations in both selected
+                    years are included. These statistics represent provisional
+                    candidate changes, not confirmed mangrove loss or
+                    restoration.
                   </p>
-                  <div className={styles.metricSub}>
-                    No computed area statistic loaded
-                  </div>
-                </div>
 
-                <div className={styles.metric}>
-                  <div className={styles.metricLabel}>
-                    Agreement with GMW
-                  </div>
-                  <p className={styles.metricValue}>
-                    — <span className={styles.metricUnit}>%</span>
-                  </p>
-                  <div className={styles.metricSub}>
-                    No computed agreement statistic loaded
-                  </div>
-                </div>
-              </>
-            )}
+                  {changeMapView === "gmw" && (
+                    <p className={styles.smallNote}>
+                      The statistics above describe MVI-derived candidate
+                      changes, not GMW mapped changes.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className={styles.metricHead}>Selected observation</p>
 
-              <div className={styles.rule}/>
+                  <div className={styles.metric}>
+                    <div className={styles.metricLabel}>
+                      {selectedLayer === "mvi" ? (
+                        <MetricHelp
+                          label="MVI candidate extent"
+                          title="Mangrove Vegetation Index (MVI)"
+                          description="MVI uses satellite imagery to identify areas that may contain mangroves based on their vegetation and moisture characteristics. Candidate extent refers to the total area identified as potential mangroves, measured in hectares (ha). These areas have not been confirmed through field validation."
+                        />
+                      ) : (
+                        "Candidate change"
+                      )}
+                    </div>
+
+                    <p className={styles.metricValue}>
+                      {selectedLayer === "mvi" &&
+                      mapUrl &&
+                      Number.isFinite(timeSeriesMetadata?.candidateAreaHa)
+                        ? timeSeriesMetadata.candidateAreaHa.toLocaleString(
+                            "en-US",
+                            {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            },
+                          )
+                        : "—"}{" "}
+                      <span className={styles.metricUnit}>ha</span>
+                    </p>
+
+                    <div className={styles.metricSub}>
+                      {selectedLayer === "mvi" &&
+                      mapUrl &&
+                      Number.isFinite(timeSeriesMetadata?.candidateAreaHa)
+                        ? "Total potential mangrove area"
+                        : "No computed area statistic loaded"}
+                    </div>
+
+                    {selectedLayer === "mvi" &&
+                      mapUrl &&
+                      Number.isFinite(timeSeriesMetadata?.candidateAreaHa) && (
+                        <div
+                          style={{
+                            marginTop: "10px",
+                            paddingTop: "10px",
+                            borderTop: "1px solid #dce8df",
+                            fontSize: "11px",
+                            color: "#54736B",
+                            lineHeight: "1.8",
+                          }}
+                        >
+                          <div>
+                            Focus area: {timeSeriesMetadata.focusArea?.name}
+                          </div>
+                          <div>Observation year: {timeSeriesMetadata.year}</div>
+                        </div>
+                      )}
+                  </div>
+
+                  <div className={styles.metric}>
+                    <div className={styles.metricLabel}>
+                      <MetricHelp
+                        label="Agreement with GMW"
+                        title="Global Mangrove Watch (GMW)"
+                        description="GMW is an independent dataset that maps mangrove distribution using satellite imagery. MangroveLens uses it to compare the locations of potential mangrove areas. Agreement indicates spatial similarity between the two datasets, not field-verified accuracy."
+                      />
+                    </div>
+
+                    <p className={styles.metricValue}>
+                      — <span className={styles.metricUnit}>%</span>
+                    </p>
+
+                    <div className={styles.metricSub}>
+                      No computed agreement statistic loaded
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <div className={styles.rule} />
               <p className={styles.legendTitle}>Map interpretation</p>
-              {selectedLayer==='mvi' && (
-                <div className={styles.legend} style={{marginBottom:16}}>
+              {selectedLayer === "mvi" && (
+                <div className={styles.legend} style={{ marginBottom: 16 }}>
+                  {mapUrl &&
+                    timeSeriesMetadata?.focusArea?.municipalityCode &&
+                    timeSeriesMetadata?.focusArea?.boundaryGeoJson && (
+                      <div className={styles.legendRow}>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            width: "14px",
+                            minWidth: "14px",
+                            height: "2px",
+                            background: "#123B35",
+                          }}
+                        />
+                        Selected municipality boundary
+                      </div>
+                    )}
+
                   <div className={styles.legendRow}>
-                    <span className={styles.swatch} style={{background:'#00E676'}}/>Current MVI candidate layer
+                    <span
+                      className={styles.swatch}
+                      style={{ background: "#00E676" }}
+                    />
+                    Current MVI candidate layer
                   </div>
-                  {showReferenceOutline && <div className={styles.legendRow}>
-                    <span className={styles.swatch} style={{background:'#FF00FF'}}/>GMW outline (currently available reference)
-                  </div>}
+
+                  {showReferenceOutline && (
+                    <div className={styles.legendRow}>
+                      <span
+                        className={styles.swatch}
+                        style={{ background: "#FF00FF" }}
+                      />
+                      GMW outline (currently available reference)
+                    </div>
+                  )}
                 </div>
               )}
 
-              {selectedLayer === 'ndvi' ? (
+              {selectedLayer === "ndvi" ? (
                 <>
-                  <p className={styles.legendTitle}>
-                    Mangrove NDVI Legend
-                  </p>
+                  <p className={styles.legendTitle}>Mangrove NDVI Legend</p>
 
                   <p className={styles.smallNote}>
                     NDVI indicates vegetation greenness within each year's
@@ -1418,9 +2177,9 @@ const handleUpdateMap = (start, end) => {
                           {item.name}
                           <span
                             style={{
-                              display: 'block',
-                              fontSize: '11px',
-                              color: '#6b7280'
+                              display: "block",
+                              fontSize: "11px",
+                              color: "#6b7280",
                             }}
                           >
                             NDVI {item.range}
@@ -1432,52 +2191,29 @@ const handleUpdateMap = (start, end) => {
                     <div className={styles.legendRow}>
                       <span
                         className={styles.swatch}
-                        style={{ background: '#FFFF00' }}
+                        style={{ background: "#FFFF00" }}
                       />
-                      <span>Persistent mangrove candidate outline (2019–2025)</span>
+                      <span>
+                        Persistent mangrove candidate outline (2019–2025)
+                      </span>
                     </div>
                   </div>
 
                   <p className={styles.source}>
-                    NDVI: Sentinel-2 SR Harmonized.
-                    Mask: Same-year MVI-derived mangrove candidate extent.
-                    Transparent areas are outside the candidate mask or
-                    contain no NDVI data. Persistent outlines indicate
-                    locations consistently classified as candidates
+                    NDVI: Sentinel-2 SR Harmonized. Mask: Same-year MVI-derived
+                    mangrove candidate extent. Transparent areas are outside the
+                    candidate mask or contain no NDVI data. Persistent outlines
+                    indicate locations consistently classified as candidates
                     throughout 2019–2025, not confirmed mangrove health.
                   </p>
                 </>
-              ) : selectedLayer === 'mvi' ? (
+              ) : selectedLayer === "mvi" ? (
                 <>
-                  <p className={styles.smallNote}>
-                    Four-color GMW comparison key (not yet loaded as a map layer):
-                  </p>
-
-                  <div className={styles.legend}>
-                    {[
-                      ['#337fd3', 'Overlap: MVI and GMW'],
-                      ['#ca4aa3', 'GMW only'],
-                      ['#eb8743', 'MVI only (GMW valid non-mangrove)'],
-                      ['#e7bf34', 'MVI candidate (GMW NoData)']
-                    ].map(([color, label]) => (
-                      <div className={styles.legendRow} key={label}>
-                        <span
-                          className={styles.swatch}
-                          style={{ background: color }}
-                        />
-                        <span>{label}</span>
-                      </div>
-                    ))}
-                  </div>
-
                   <p className={styles.source}>
                     GMW is a comparison reference, not ground truth.
-                    The separate NoData-aware comparison uses a 30 m
-                    common grid; it is not this map's current tile layer.
                   </p>
                 </>
               ) : null}
-
             </aside>
           </div>
         </div>

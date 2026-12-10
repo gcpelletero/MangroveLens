@@ -11,6 +11,21 @@ import styles from './Map.module.scss';
 
 const { MapContainer } = ReactLeaflet;
 
+
+
+function MapReady({ onMapReady }) {
+  const map = ReactLeaflet.useMap();
+
+  useEffect(() => {
+    if (onMapReady) {
+      onMapReady(map);
+    }
+  }, [map, onMapReady]);
+
+  return null;
+}
+
+
 function LocationMarker() {
   useMapEvents({
     click(e) {
@@ -22,8 +37,7 @@ function LocationMarker() {
 }
 
 // const Map = ({ children, className, center, zoom, selectedRegion, ...rest }) => {
-
-  const Map = ({
+const Map = ({
     children,
     className,
     center,
@@ -31,8 +45,10 @@ function LocationMarker() {
     selectedRegion,
     selectedProvince,
     selectedLayer,
+    onMapReady,
     ...rest
   }) => {
+
 
   let mapClassName = styles.map;
 
@@ -61,7 +77,10 @@ function LocationMarker() {
         }}
       >
         <ReactLeaflet.ZoomControl position="topright" />
+        
         <LocationMarker />
+
+        <MapReady onMapReady={onMapReady} />
 
         <MapController
           center={center}
