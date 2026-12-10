@@ -1974,7 +1974,8 @@ export default function Home() {
                   mangrove candidate extent. Transparent areas are outside the
                   candidate mask or contain no NDVI data. Persistent outlines
                   indicate locations consistently classified as candidates
-                  throughout 2019–2025, not confirmed mangrove health.
+                  throughout the selected observation period, not confirmed
+                  mangrove health.
                 </p>
               </aside>
             ) : null}
