@@ -1060,7 +1060,9 @@ export default function Home() {
           )}
 
         {/* Persistent mangrove candidate outline (2019–2025) */}
+
         {selectedLayer === "ndvi" &&
+          appliedStartYear < appliedEndYear &&
           showPersistentOverlay &&
           persistentOverlayUrl && (
             <TileLayer
