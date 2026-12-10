@@ -113,13 +113,6 @@ export default function Home() {
 
   const [showPersistentOverlay, setShowPersistentOverlay] = useState(true);
 
-  /*
-   * Optional mangrove-reference overlay.
-   */
-  const [showReferenceOutline, setShowReferenceOutline] = useState(false);
-
-  const [referenceSource, setReferenceSource] = useState("gmw");
-
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
@@ -685,16 +678,12 @@ export default function Home() {
           );
         }
 
-        const referenceParameter = showReferenceOutline
-          ? referenceSource
-          : "none";
-
         const response = await fetch(
           `/api/mangrove-year?year=${encodeURIComponent(
             selectedYear,
-          )}&reference=${encodeURIComponent(
-            referenceParameter,
-          )}&municipality=${encodeURIComponent(selectedMunicipality || "")}`,
+          )}&reference=none&municipality=${encodeURIComponent(
+            selectedMunicipality || "",
+          )}`,
           {
             cache: "no-store",
           },
@@ -1419,21 +1408,13 @@ export default function Home() {
       ? "trends"
       : selectedLayer === "decline"
         ? "decline"
-        : showReferenceOutline
-          ? "comparison"
-          : "extent";
+        : "extent";
+
   const hasLiveMap = Boolean(mapUrl);
+
   const selectView = (view) => {
-    if (view === "extent" || view === "comparison") {
-      const outline = view === "comparison";
-      setShowReferenceOutline(outline);
-      setReferenceSource("gmw");
-      if (selectedLayer !== "mvi") {
-        handleLayerChange("mvi");
-      } else {
-        setMapUrl("");
-        setTimeSeriesMetadata(null);
-      }
+    if (view === "extent" && selectedLayer !== "mvi") {
+      handleLayerChange("mvi");
     } else if (view === "trends" && selectedLayer !== "ndvi") {
       handleLayerChange("ndvi");
     } else if (view === "decline" && selectedLayer !== "decline") {
@@ -1519,9 +1500,7 @@ export default function Home() {
             aria-label="Map Explorer"
             type="button"
             className={
-              activeView === "extent" || activeView === "comparison"
-                ? styles.navActive
-                : styles.navButton
+              activeView === "extent" ? styles.navActive : styles.navButton
             }
             onClick={() => selectView("extent")}
           >
@@ -1684,14 +1663,6 @@ export default function Home() {
                 onUpdateMap={handleUpdateMap}
                 isUpdating={isUpdating}
                 error={error}
-                showReferenceOutline={showReferenceOutline}
-                onShowReferenceOutlineChange={(value) => {
-                  setShowReferenceOutline(value);
-                  setMapUrl("");
-                  setTimeSeriesMetadata(null);
-                }}
-                referenceSource={referenceSource}
-                onReferenceSourceChange={setReferenceSource}
                 showPersistentOverlay={showPersistentOverlay}
                 onShowPersistentOverlayChange={setShowPersistentOverlay}
               />
@@ -1736,13 +1707,11 @@ export default function Home() {
                                 ? `${timeSeriesMetadata.focusArea.name}, Palawan`
                                 : "Palawan"
                             } · ${timeSeriesMetadata?.year || selectedYearLabel} ${
-                              activeView === "comparison"
-                                ? "MVI + GMW outline"
-                                : selectedLayer === "mvi"
-                                  ? "MVI candidate extent"
-                                  : selectedLayer === "ndvi"
-                                    ? "NDVI"
-                                    : "candidate change"
+                              selectedLayer === "mvi"
+                                ? "Potential Mangrove Areas"
+                                : selectedLayer === "ndvi"
+                                  ? "NDVI"
+                                  : "candidate change"
                             }`
                         : "Philippines · Map overview"}
                     </strong>
@@ -1777,8 +1746,6 @@ export default function Home() {
               aria-label="Analysis summary"
             >
               <h2>Analysis summary</h2>
-
-
 
               <div className={styles.status}>
                 <span className={styles.statusDot} />
@@ -2074,16 +2041,6 @@ export default function Home() {
                     />
                     Current MVI candidate layer
                   </div>
-
-                  {showReferenceOutline && (
-                    <div className={styles.legendRow}>
-                      <span
-                        className={styles.swatch}
-                        style={{ background: "#FF00FF" }}
-                      />
-                      GMW outline (currently available reference)
-                    </div>
-                  )}
                 </div>
               )}
             </aside>
