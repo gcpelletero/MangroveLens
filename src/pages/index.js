@@ -141,6 +141,8 @@ export default function Home() {
 
   // Control panel visibility
   const [isPanelVisible, setIsPanelVisible] = useState(true);
+  // Sidebar starts collapsed (icons only)
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
 
   // Legend panel visibility
   const [isLegendVisible, setIsLegendVisible] = useState(false);
@@ -1438,39 +1440,78 @@ export default function Home() {
   };
 
   return (
-    <Layout selectedLayer={selectedLayer}>
+    <Layout selectedLayer={selectedLayer} isSidebarExpanded={isSidebarExpanded}>
       <div className={styles.pageShell}>
-        <nav className={styles.rail} aria-label="Primary navigation">
-          <div className={styles.mark} title="MangroveLens">
-            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <path
-                d="M16 27V12m0 9-9 5m9-7 8 6M16 13c-8 0-11-5-10-10 7 0 10 3 10 10Zm0-1c0-7 5-10 11-10 0 6-4 10-11 10Z"
-                stroke="#c7f6e0"
-                strokeWidth="2.6"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
-          <button
-            title="Overview"
-            aria-label="Overview"
-            type="button"
-            className={styles.navButton}
-            onClick={() => selectView("extent")}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              strokeWidth="1.8"
-              aria-hidden="true"
+        <nav
+          className={`${styles.rail} ${
+            isSidebarExpanded ? styles.railExpanded : styles.railCollapsed
+          }`}
+          aria-label="Primary navigation"
+        >
+          <div className={styles.brandRow}>
+            {/* MangroveLens Logo */}
+            <div className={styles.mark} title="MangroveLens">
+              <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <path
+                  d="M16 27V12m0 9-9 5m9-7 8 6M16 13c-8 0-11-5-10-10 7 0 10 3 10 10Zm0-1c0-7 5-10 11-10 0 6-4 10-11 10Z"
+                  stroke="#c7f6e0"
+                  strokeWidth="2.6"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+
+            {/* MangroveLens Branding */}
+            <div className={styles.brandText}>
+              <span className={styles.brandName}>MangroveLens</span>
+              <span className={styles.brandSubtitle}>Monitoring Dashboard</span>
+            </div>
+
+            {/* Expand / Collapse Button */}
+            <button
+              type="button"
+              className={styles.sidebarToggle}
+              title={isSidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+              aria-label={
+                isSidebarExpanded ? "Collapse sidebar" : "Expand sidebar"
+              }
+              aria-expanded={isSidebarExpanded}
+              onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
             >
-              <rect x="3" y="3" width="8" height="8" rx="2" />
-              <rect x="13" y="3" width="8" height="5" rx="2" />
-              <rect x="13" y="10" width="8" height="11" rx="2" />
-              <rect x="3" y="13" width="8" height="8" rx="2" />
-            </svg>
-          </button>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d={isSidebarExpanded ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"}
+                />
+              </svg>
+            </button>
+          </div>
+
+          {/* Sidebar Section Heading */}
+          {isSidebarExpanded && (
+            <div
+              style={{
+                borderTop: "1px solid rgba(166, 197, 187, 0.25)",
+                paddingTop: "18px",
+                marginTop: "4px",
+                color: "#a6c5bb",
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.08em",
+              }}
+            >
+              MONITORING TOOLS
+            </div>
+          )}
+
           <button
             title="Map Explorer"
             aria-label="Map Explorer"
@@ -1485,11 +1526,16 @@ export default function Home() {
             <svg
               viewBox="0 0 24 24"
               fill="none"
+              stroke="currentColor"
               strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
               aria-hidden="true"
             >
               <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15" />
             </svg>
+
+            <span>Map Explorer</span>
           </button>
           <button
             title="NDVI Trends"
@@ -1504,11 +1550,16 @@ export default function Home() {
             <svg
               viewBox="0 0 24 24"
               fill="none"
+              stroke="currentColor"
               strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
               aria-hidden="true"
             >
               <path d="M4 19V6m0 13h16M7 15l4-4 3 2 5-7" />
             </svg>
+
+            <span>NDVI Analysis</span>
           </button>
           <button
             title="Candidate Change"
@@ -1523,16 +1574,21 @@ export default function Home() {
             <svg
               viewBox="0 0 24 24"
               fill="none"
+              stroke="currentColor"
               strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
               aria-hidden="true"
             >
               <path d="M4 5v14h16M7 8l5 5 3-3 5 5m-4 0h4v-4" />
             </svg>
+
+            <span>Candidate Change</span>
           </button>
           <div className={styles.navBottom}>
             <button
-              title="About the project"
-              aria-label="About the project"
+              title="About Project"
+              aria-label="About Project"
               type="button"
               className={styles.navButton}
               onClick={() => setShowProjectInfo(!showProjectInfo)}
@@ -1540,24 +1596,41 @@ export default function Home() {
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
-                strokeWidth="1.7"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3a7 7 0 0 0-.1-1l2-1.5-2-3.5-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-4L10 6a7 7 0 0 0-1.7 1L6 6 4 9.5 6 11a7 7 0 0 0 0 2l-2 1.5L6 18l2.3-1a7 7 0 0 0 1.7 1l.5 3h4l.5-3a7 7 0 0 0 1.7-1l2.3 1 2-3.5-2-1.5a7 7 0 0 0 .1-1Z" />
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5" />
+                <circle
+                  cx="12"
+                  cy="7.5"
+                  r="0.8"
+                  fill="currentColor"
+                  stroke="none"
+                />
               </svg>
+
+              <span>About Project</span>
             </button>
-            <div className={styles.avatar}>ML</div>
           </div>
         </nav>
         {showProjectInfo && (
           <div
             style={{
               position: "fixed",
-              left: 83,
-              bottom: 22,
+              left: isSidebarExpanded ? 12 : 86,
+              transform: "none",
+              bottom: 116,
               zIndex: 1200,
-              maxWidth: 260,
-              padding: 15,
+              width: isSidebarExpanded ? 250 : 235,
+              maxWidth: "calc(100vw - 100px)",
+              boxSizing: "border-box",
+              padding: 18,
+              fontSize: 13,
+              lineHeight: 1.6,
               background: "white",
               border: "1px solid #e4ebe6",
               borderRadius: 12,

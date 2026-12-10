@@ -1,4 +1,19 @@
-.header{background:#fff;min-height:87px;flex-shrink:0;border-bottom:1px solid #e4ebe6;padding:17px 30px 15px;display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative;margin-left:78px;width:calc(100% - 78px);color:#19322e}
+
+.header {
+  background: #fff;
+  min-height: 87px;
+  flex-shrink: 0;
+  border-bottom: 1px solid #e4ebe6;
+  padding: 17px 30px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  position: relative;
+  margin-left: var(--sidebar-width, 78px);
+  width: calc(100% - var(--sidebar-width, 78px));
+  color: #19322e;
+}
 .eyebrow{display:block;text-transform:uppercase;font-weight:800;letter-spacing:.17em;font-size:10px;color:#3b9d84;margin-bottom:4px}
 .title{display:inline-block;color:#19322e;font-size:25px;letter-spacing:-.9px;line-height:1.1;font-weight:800}
 .title span{color:#49a895}

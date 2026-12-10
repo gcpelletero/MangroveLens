@@ -1,3 +1,8 @@
 .layout{display:flex;flex-direction:column;height:100dvh;width:100%;overflow:hidden;background:#f6f7f3}
-.main{min-height:0;flex:1;display:flex;margin-left:78px;overflow:hidden}
-@media(max-width:790px){.layout{height:100dvh}.main{margin-left:0;overflow:auto}}
+.main {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  margin-left: var(--sidebar-width, 78px);
+  overflow: hidden;
+}@media(max-width:790px){.layout{height:100dvh}.main{margin-left:0;overflow:auto}}
