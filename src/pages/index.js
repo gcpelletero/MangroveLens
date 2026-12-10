@@ -1652,10 +1652,20 @@ export default function Home() {
         <div className={styles.content}>
           <div className={styles.headingRow}>
             <div>
-              <h1>Mangrove Map Explorer</h1>
+              <h1>
+                {selectedLayer === "ndvi"
+                  ? "NDVI Analysis"
+                  : selectedLayer === "decline"
+                    ? "Mangrove Candidate Change"
+                    : "Potential Mangrove Areas (MVI)"}
+              </h1>
+
               <p>
-                Explore candidate extent and same-year reference agreement
-                through time.
+                {selectedLayer === "ndvi"
+                  ? "Explore vegetation greenness in mangrove candidate areas across selected years."
+                  : selectedLayer === "decline"
+                    ? "Compare selected years to identify potential changes in mangrove candidate extent."
+                    : "Explore areas identified as potential mangroves using Sentinel-2 imagery."}
               </p>
             </div>
           </div>
@@ -2168,24 +2178,6 @@ export default function Home() {
                         </div>
                       )}
                   </div>
-
-                  <div className={styles.metric}>
-                    <div className={styles.metricLabel}>
-                      <MetricHelp
-                        label="Agreement with GMW"
-                        title="Global Mangrove Watch (GMW)"
-                        description="GMW is an independent dataset that maps mangrove distribution using satellite imagery. MangroveLens uses it to compare the locations of potential mangrove areas. Agreement indicates spatial similarity between the two datasets, not field-verified accuracy."
-                      />
-                    </div>
-
-                    <p className={styles.metricValue}>
-                      — <span className={styles.metricUnit}>%</span>
-                    </p>
-
-                    <div className={styles.metricSub}>
-                      No computed agreement statistic loaded
-                    </div>
-                  </div>
                 </>
               )}
 
@@ -2281,11 +2273,7 @@ export default function Home() {
                   </p>
                 </>
               ) : selectedLayer === "mvi" ? (
-                <>
-                  <p className={styles.source}>
-                    GMW is a comparison reference, not ground truth.
-                  </p>
-                </>
+                <></>
               ) : null}
             </aside>
           </div>

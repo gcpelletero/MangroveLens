@@ -171,24 +171,6 @@ export default function ControlPanel({
         </>
       )}
       <div className={styles.rule} />
-      {isMvi && (
-        <div className={styles.field}>
-          <label htmlFor="ml-reference-layer">Reference layer</label>
-          <select
-            id="ml-reference-layer"
-            disabled={isUpdating}
-            value={showReferenceOutline ? "gmw" : "mvi"}
-            onChange={(event) => {
-              const enabled = event.target.value === "gmw";
-              onShowReferenceOutlineChange?.(enabled);
-              if (enabled) onReferenceSourceChange?.("gmw");
-            }}
-          >
-            <option value="mvi">MVI candidate extent</option>
-            <option value="gmw">MVI + same-year GMW outline</option>
-          </select>
-        </div>
-      )}
 
       {selectedLayer === "ndvi" && (
         <div className={styles.field}>

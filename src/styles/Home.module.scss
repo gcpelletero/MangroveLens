@@ -142,9 +142,10 @@
   /* Floating right analysis panel */
   .infoCard {
     position: absolute;
-    top: 125px;
-    bottom: 20px;
+    top: 18px;
+    bottom: auto;
     right: 20px;
+    max-height: calc(100% - 145px);
     width: 268px;
     min-height: 0;
     z-index: 1000;
@@ -161,11 +162,13 @@
     right: 305px;
   }
 
-  /* Keep zoom buttons away from floating panels */
-  .mapCard :global(.leaflet-top.leaflet-right) {
-    top: 115px;
-    right: 290px;
-  }
+
+/* Zoom buttons beside the Analysis Summary */
+.mapCard :global(.leaflet-top.leaflet-right) {
+  top: 18px;
+  right: 305px;
+}
+
 
 }
 
@@ -494,4 +497,49 @@
     font-size: 12px;
     line-height: 1.4;
   }
+}
+
+
+/* Right-side map information and analysis panels */
+
+@media (min-width: 1221px) {
+
+
+/* Map information box above Analysis Summary */
+.mapTop {
+  top: 18px;
+  left: auto;
+  right: 20px;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  display: block;
+}
+
+.mapLabel {
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Keep location, year, and layer on one line */
+.mapLabel strong {
+  white-space: nowrap;
+}
+
+
+  /* Analysis Summary below the map information */
+  .infoCard {
+    top: 95px;
+    bottom: auto;
+    right: 20px;
+    max-height: calc(100% - 115px);
+  }
+
+
+/* Align zoom controls with the map information box */
+.mapCard :global(.leaflet-top.leaflet-right) {
+  top: 0px;
+  right: 350px;
+}
+
 }
