@@ -1895,26 +1895,63 @@ export default function Home() {
                 </p>
 
                 <div className={styles.legend}>
-                  {NDVI_CLASSES.map((item) => (
-                    <div className={styles.legendRow} key={item.name}>
-                      <span
-                        className={styles.swatch}
-                        style={{ background: item.color }}
-                      />
-                      <span>
-                        {item.name}
-                        <span
-                          style={{
-                            display: "block",
-                            fontSize: "11px",
-                            color: "#6b7280",
-                          }}
-                        >
-                          NDVI {item.range}
-                        </span>
-                      </span>
+                  <div
+                    style={{
+                      gridColumn: "1 / -1",
+                      width: "100%",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: "100%",
+                        height: "22px",
+                        borderRadius: "5px",
+                        border: "1px solid #d8dee4",
+                        background:
+                          "linear-gradient(to right, #FFFFFF, #f7fcf5, #e5f5e0, #c7e9c0, #a1d99b, #74c476, #41ab5d, #238b45, #006d2c, #00441b)",
+                      }}
+                    />
+
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        marginTop: "5px",
+                        fontSize: "11px",
+                        color: "#547368",
+                      }}
+                    >
+                      <span>0.0</span>
+                      <span>0.3</span>
+                      <span>0.6</span>
+                      <span>0.9</span>
                     </div>
-                  ))}
+
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        marginTop: "5px",
+                        fontSize: "10px",
+                        color: "#547368",
+                      }}
+                    >
+                      <span>Lower vegetation greenness</span>
+                      <span>Higher vegetation greenness</span>
+                    </div>
+
+                    <p
+                      style={{
+                        marginTop: "8px",
+                        fontSize: "10px",
+                        color: "#547368",
+                        lineHeight: "1.4",
+                      }}
+                    >
+                      NDVI represents vegetation greenness, not confirmed
+                      mangrove health, degradation, or recovery.
+                    </p>
+                  </div>
 
                   {historicalNdviYear < currentNdviYear &&
                     showPersistentOverlay &&
