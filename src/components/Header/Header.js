@@ -176,6 +176,112 @@ export default function Header({ selectedLayer = "mvi" }) {
                 </p>
               </div>
             </>
+          ) : selectedLayer === "decline" ? (
+            <>
+              <strong style={{ fontSize: "15px" }}>
+                Understanding Mangrove Candidate Change
+              </strong>
+
+              <p>
+                This view compares potential mangrove areas identified using
+                Sentinel-2 imagery and the Mangrove Vegetation Index (MVI)
+                between two selected years in Palawan.
+              </p>
+
+              <hr style={{ border: 0, borderTop: "1px solid #dce8df" }} />
+
+              <strong>What is MVI Candidate Change?</strong>
+              <p>
+                MVI identifies areas that may contain mangroves based on
+                satellite reflectance. Comparing candidate maps from two years
+                helps identify changes in the areas classified as potential
+                mangroves.
+              </p>
+
+              <strong style={{ display: "block", marginTop: "18px" }}>
+                How to read the change map
+              </strong>
+
+              <div
+                style={{
+                  marginTop: "12px",
+                  marginBottom: "16px",
+                  fontSize: "12px",
+                }}
+              >
+                {[
+                  {
+                    color: "#00C853",
+                    label: "Persistent candidate",
+                    description: "Candidate in both selected years.",
+                  },
+                  {
+                    color: "#2979FF",
+                    label: "Candidate gain",
+                    description: "Candidate in the end year only.",
+                  },
+                  {
+                    color: "#FF1744",
+                    label: "Candidate loss",
+                    description: "Candidate in the start year only.",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: "9px",
+                      marginBottom: "13px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: "12px",
+                        height: "12px",
+                        minWidth: "12px",
+                        borderRadius: "3px",
+                        background: item.color,
+                        marginTop: "3px",
+                      }}
+                    />
+                    <span>
+                      <strong>{item.label}</strong>
+                      <div>{item.description}</div>
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <hr style={{ border: 0, borderTop: "1px solid #dce8df" }} />
+
+              <strong>Understanding the Change Summary</strong>
+              <p>
+                The summary displays candidate areas in hectares (ha). Net
+                candidate change is calculated by subtracting candidate loss
+                from candidate gain. Only locations with valid MVI observations
+                in both years are included in the comparison.
+              </p>
+
+              <div
+                style={{
+                  background: "#E5EFE9",
+                  padding: "12px",
+                  borderRadius: "10px",
+                  fontSize: "12px",
+                  lineHeight: "1.6",
+                }}
+              >
+                <strong>Important to know</strong>
+                <p style={{ marginBottom: 0 }}>
+                  These are provisional changes in MVI-derived mangrove
+                  candidate classification, not confirmed mangrove loss or
+                  restoration. Differences may also result from satellite
+                  conditions or classification uncertainty. The results have not
+                  been confirmed through field validation.
+                </p>
+              </div>
+            </>
           ) : (
             <>
               <strong style={{ fontSize: "15px" }}>
