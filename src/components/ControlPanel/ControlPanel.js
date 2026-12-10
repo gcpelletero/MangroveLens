@@ -172,29 +172,32 @@ export default function ControlPanel({
       )}
       <div className={styles.rule} />
 
-      {selectedLayer === "ndvi" && (
-        <div className={styles.field}>
-          <label
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              cursor: "pointer",
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={showPersistentOverlay}
-              onChange={(event) =>
-                onShowPersistentOverlayChange?.(event.target.checked)
-              }
-            />
-            <span>
-              Show Persistent Areas ({historicalYear}–{selectedYear})
-            </span>
-          </label>
-        </div>
-      )}
+      {selectedLayer === "ndvi" &&
+        historicalYear &&
+        selectedYear &&
+        Number(historicalYear) < Number(selectedYear) && (
+          <div className={styles.field}>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={showPersistentOverlay}
+                onChange={(event) =>
+                  onShowPersistentOverlayChange?.(event.target.checked)
+                }
+              />
+              <span>
+                Show Persistent Areas ({historicalYear}–{selectedYear})
+              </span>
+            </label>
+          </div>
+        )}
 
       <button
         className={styles.apply}
