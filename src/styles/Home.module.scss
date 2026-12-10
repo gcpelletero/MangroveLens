@@ -168,3 +168,330 @@
   }
 
 }
+
+
+/* Sidebar with text labels — desktop */
+
+@media (min-width: 791px) {
+  .rail {
+    width: 200px;
+    padding: 24px 12px;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .mark {
+    margin: 0 0 22px 4px;
+  }
+
+  .navButton,
+  .navActive {
+    width: 100%;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 16px;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .navActive::before {
+    left: -12px;
+  }
+
+  .navBottom {
+    justify-items: stretch;
+  }
+
+  .avatar {
+    margin-left: 16px;
+  }
+}
+
+
+/* ==========================================
+   Collapsible Sidebar
+   ========================================== */
+
+@media (min-width: 791px) {
+
+  .rail {
+    transition: width 0.25s ease;
+  }
+
+  /* Expanded: icons + text */
+  .railExpanded {
+    width: 200px;
+    padding: 24px 12px;
+    align-items: stretch;
+  }
+
+  /* Collapsed: icons only */
+  .railCollapsed {
+    width: 78px;
+    padding: 24px 0;
+    align-items: center;
+  }
+
+  .railCollapsed .mark {
+    margin: 0 0 27px;
+  }
+
+  .railCollapsed .navButton,
+  .railCollapsed .navActive {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* Hide text when collapsed */
+  .railCollapsed .navButton span,
+  .railCollapsed .navActive span {
+    display: none;
+  }
+
+  .railCollapsed .navActive::before {
+    left: -15px;
+  }
+
+  .railCollapsed .navBottom {
+    width: 100%;
+    justify-items: center;
+  }
+
+  .railCollapsed .avatar {
+    margin-left: 0;
+  }
+}
+
+
+/* ==========================================
+   MangroveLens Sidebar Branding
+   ========================================== */
+
+@media (min-width: 791px) {
+  .brandRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+  }
+
+  .brandRow .mark {
+    flex: 0 0 46px;
+    margin: 0;
+  }
+
+  .brandName {
+    color: #e8f7ef;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+  }
+
+  /* Expanded: logo and name side by side */
+  .railExpanded .brandRow {
+    justify-content: flex-start;
+    padding-left: 4px;
+    margin-bottom: 16px;
+  }
+
+  /* Collapsed: centered logo only */
+  .railCollapsed .brandRow {
+    justify-content: center;
+    margin-bottom: 27px;
+  }
+
+  .railCollapsed .brandRow .mark {
+    margin: 0;
+  }
+
+  .railCollapsed .brandName {
+    display: none;
+  }
+}
+
+/* Keep compact branding on mobile */
+@media (max-width: 790px) {
+  .brandRow {
+    display: flex;
+    align-items: center;
+  }
+
+  .brandName {
+    display: none;
+  }
+}
+
+
+/* Make the sidebar toggle easier to recognize */
+
+@media (min-width: 791px) {
+  .rail .navButton[title="Expand sidebar"],
+  .rail .navButton[title="Collapse sidebar"] {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(166, 197, 187, 0.15);
+    color: #c7e5d8;
+    transition: background 0.2s ease;
+  }
+
+  .rail .navButton[title="Expand sidebar"]:hover,
+  .rail .navButton[title="Collapse sidebar"]:hover {
+    background: #2f5b50;
+    color: #ffffff;
+  }
+}
+
+
+/* ==========================================
+   Sidebar Header - Branding and Toggle
+   ========================================== */
+
+@media (min-width: 791px) {
+  .brandRow {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 7px;
+  }
+
+  .brandRow .mark {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    margin: 0;
+    border-radius: 12px;
+  }
+
+  .brandText {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 3px;
+  }
+
+  .brandName {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+
+  .brandSubtitle {
+    display: block;
+    font-size: 10px;
+    line-height: 1.3;
+    color: #a6c5bb;
+  }
+
+  .sidebarToggle {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #a6c5bb;
+    cursor: pointer;
+  }
+
+  .sidebarToggle:hover {
+    background: #2f5b50;
+    color: #ffffff;
+  }
+
+  .sidebarToggle svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  /* Expanded sidebar */
+  .railExpanded .brandRow {
+    justify-content: flex-start;
+    padding-left: 0;
+    margin-bottom: 16px;
+  }
+
+  /* Collapsed sidebar */
+  .railCollapsed .brandRow {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+
+  .railCollapsed .brandText {
+    display: none;
+  }
+
+  .railCollapsed .brandRow .mark {
+    margin: 0;
+  }
+}
+
+/* Wider expanded sidebar */
+@media (min-width: 791px) {
+  .railExpanded {
+    width: 280px;
+  }
+}
+
+
+/* Bottom section divider */
+
+@media (min-width: 791px) {
+  .railExpanded .navBottom {
+    width: 100%;
+    border-top: 1px solid rgba(166, 197, 187, 0.25);
+    padding-top: 16px;
+  }
+
+  .railCollapsed .navBottom {
+    border-top: none;
+    padding-top: 0;
+  }
+}
+
+
+/* Larger MangroveLens branding in expanded sidebar */
+
+@media (min-width: 791px) {
+  .railExpanded .brandRow {
+    gap: 10px;
+  }
+
+  .railExpanded .brandRow .mark {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    border-radius: 13px;
+  }
+
+  .railExpanded .brandRow .mark svg {
+    width: 31px;
+    height: 31px;
+  }
+
+  .railExpanded .brandName {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+  }
+
+  .railExpanded .brandSubtitle {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}
